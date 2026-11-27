@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duty Roster Generator</title>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highs@1.14.2/build/highs.js"></script>
+<style>
+:root{--blue:#1f4e79;--blue2:#2e75b6;--green:#548235;--ink:#222;--line:#d5dbe3;--bg:#f4f6f9;--sat:#fff2cc;--sun:#fce4d6;--warn:#c0392b;}
+*{box-sizing:border-box}
+body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);margin:0;background:var(--bg);font-size:14px}
+header{background:var(--blue);color:#fff;padding:14px 20px}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;font-size:13px;opacity:.85}
+.wrap{max-width:1180px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:16px;color:var(--blue);border-bottom:2px solid var(--blue2);padding-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label{font-size:12px;font-weight:bold;color:#555}
+select,input[type=text],input[type=number]{padding:7px 8px;border:1px solid var(--line);border-radius:5px;font-size:14px;font-family:inherit}
+input[type=text]{min-width:80px}
+button{cursor:pointer;border:none;border-radius:6px;padding:9px 16px;font-size:14px;font-weight:bold;font-family:inherit}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:#163a5a}
+.btn-2{background:var(--blue2);color:#fff}
+.btn-ghost{background:#eef1f5;color:var(--blue)}
+.btn-sm{padding:5px 10px;font-size:12px}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--blue);color:#fff;font-size:12px}
+.batchtag{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:4px;color:#fff;font-weight:bold;font-size:12px}
+.tips{font-size:12px;color:#666;margin:6px 0 0}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.docrow{display:flex;gap:5px;align-items:center;background:#fafbfc;border:1px solid var(--line);border-radius:5px;padding:5px 7px}
+.docrow input,.docrow select{padding:5px 6px;font-size:12px}
+.docrow select{min-width:0}
+.docrow input.nm{flex:1.3;min-width:60px}
+.docrow input.un{min-width:0}
+.docrow .x{background:#f4dede;color:#a33;border-radius:4px;padding:2px 7px;cursor:pointer;font-weight:bold}
+.batchblock{border:1px solid var(--line);border-radius:6px;margin-bottom:10px}
+.batchhdr{display:flex;align-items:center;gap:10px;padding:8px 10px;color:#fff;font-weight:bold;border-radius:6px 6px 0 0}
+.batchhdr select,.batchhdr input{border:none;border-radius:4px;padding:4px}
+.batchbody{padding:8px;display:flex;flex-direction:column;gap:5px}
+.cal{width:100%;table-layout:fixed}
+.cal th{background:var(--blue);text-align:center}
+.cal td{height:104px;font-size:11px;line-height:1.35;text-align:center}
+.cal .dhead{border-bottom:1px solid #aaa;padding-bottom:2px;margin-bottom:3px}
+.cal .dn{font-weight:bold;margin-bottom:3px}
+.cal .sat{background:var(--sat)}
+.cal .sun{background:var(--sun)}
+.cal .sun .dn{color:var(--warn)}
+.cal .muted{background:#f7f8fa}
+.slot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conflict{background:#f9d0cd !important;outline:2px solid var(--warn)}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:bold}
+.ok{background:#e2efda;color:#375623}
+.bad{background:#f9d6d2;color:#8a2820}
+.hide{display:none}
+.msg{padding:10px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;white-space:pre-line}
+.msg.good{background:#e2efda;color:#375623;border:1px solid #a9d18e}
+.msg.warn{background:#fdecea;color:#8a2820;border:1px solid #f0a9a0}
+.slotcfg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.slotcfg .d{text-align:center}
+.slotcfg .d label{font-size:11px}
+.slotcfg .d input{width:34px;text-align:center;padding:4px 2px}
+.legend{font-size:11px;color:#666}
+.cal .dapname{font-weight:bold;text-align:center;color:#111;margin:1px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .slot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media print{@page{size:A4 landscape;margin:6mm}header,.noprint,#msg,.rostercredit,.addslot,.delslot{display:none !important}.wrap{padding:0;max-width:none}.card{border:none;padding:0;margin:0}body{background:#fff}body.roster-only #summaryWrap{display:none}.cal .sat,.cal .sun{background:#fff !important}.cal .sun .dn{color:#000}.cal tr{page-break-inside:avoid}#calendar{margin:0 auto}.cal td{font-size:13px;height:auto;padding:2px 3px;vertical-align:top}.cal th{font-size:11px;padding:2px}.cal .dn{font-size:12px}.cal .dhead{margin-bottom:1px;padding-bottom:1px}.cal .dapname{font-size:11px;margin:0}.slot{font-size:13px;line-height:1.2}.sigblock{margin-top:6px !important}#summary th,#summary td{font-size:11.5px}}
+</style>
+</head>
+<body>
+<header style="display:flex;justify-content:space-between;align-items:center;gap:16px">
+  <div>
+    <h1>Duty Roster Generator</h1>
+    <p>Kanchi Kamakoti Childs Trust Hospital &middot; seniority-aware monthly duty scheduler</p>
+  </div>
+  <div style="text-align:right;font-size:12px;line-height:1.5;opacity:.9">Created by Dr Vignesh N<br>Dedicated to KKCTH<br><span style="font-size:10px;opacity:.7">Build 2026-08-19 · v30 (day-type diagnostic grid)</span></div>
+</header>
+<div class="wrap">
+
+  <div class="card noprint">
+    <h2>1. Month and global settings</h2>
+    <div class="row">
+      <div class="fld"><label>Year</label><select id="year"></select></div>
+      <div class="fld"><label>Month</label><select id="month"></select></div>
+      <div class="fld"><label>Govt holidays (dates, comma-sep)</label><input type="text" id="holidays" placeholder="e.g. 15, 28"></div>
+      <div class="fld"><label>Signatory name</label><input type="text" id="signName" style="min-width:150px"></div>
+      <div class="fld"><label>Signatory title</label><input type="text" id="signTitle" style="min-width:130px"></div>
+    </div>
+    <p class="tips">Slots per weekday (min&ndash;max people on duty). Min gap and extra-weekend are now set per batch/person; extras are added automatically when short.</p>
+    <div class="slotcfg" id="slotcfg"></div>
+  </div>
+
+  <div class="card noprint">
+    <h2>2. Batches and doctors for the month <span class="legend">(click a batch to open and change individual people)</span></h2>
+    <div id="batchdoc"></div>
+    <p class="tips">Each batch row holds the defaults. Open a batch to see its doctors; every cell defaults to &ldquo;batch default&rdquo; &mdash; change only the people who differ. &ldquo;any (free)&rdquo; on any dropdown = no preference, chosen freely.</p>
+  </div>
+
+  <div class="card noprint">
+    <h2>Slot availability <span class="legend">(supply vs. seats for each call slot)</span></h2>
+    <button class="btn-ghost btn-sm" id="calcBtn">&#128200; Compute slot availability</button>
+    <div id="slotcalc" style="margin-top:10px"></div>
+    <p class="tips">Each call slot is one seat per day. A seniority tier (all batches capped at &le; a call) must fit inside those calls: their total duties must be &le; (call number &times; days in month). Overflow means some will drop below their slot.</p>
+  </div>
+
+  <div class="card noprint">
+    <h2>3. Duty assistants (DAP) <span class="legend">(one per day, shown at the top of each day)</span></h2>
+    <div id="dap"></div>
+    <button class="btn-ghost btn-sm" id="addDap" style="margin-top:8px">+ add DAP</button>
+    <p class="tips">Set a target duties/month (optional) and tick the days each assistant covers &mdash; specific weekdays (e.g. only Wed), odd/even dates, and ≤1 or no Saturday/Sunday. Options combine. The solver puts exactly one available DAP per day, honours the limits, and aims for each target.</p>
+  </div>
+
+  <div class="card noprint">
+    <h2>4. Previous month &mdash; last 2 days <span class="legend">(so no one does duty across the month break)</span></h2>
+    <div id="prev"></div>
+  </div>
+
+  <div class="card noprint">
+    <h2>PICU / NICU / Exemptions <span class="legend">(named only &mdash; removed from the duty roster this month)</span></h2>
+    <div id="icu"></div>
+    <p class="tips">Pick doctors from the main list posted to PICU/NICU or on exemption (exam / study leave) this month. They are taken out of the duty pool (no duties) and shown as a separate list on the roster.</p>
+  </div>
+
+  <div class="card noprint">
+    <h2>5. Monthly special instructions <span class="legend">(this month only)</span></h2>
+    <div id="special"></div>
+    <button class="btn-ghost btn-sm" id="addRule" style="margin-top:8px">+ add rule</button>
+    <div class="fld" style="margin-top:8px"><label>Notes (shown on the roster, not enforced)</label><textarea id="notes" rows="2" style="width:100%;font-family:inherit;padding:7px;border:1px solid var(--line);border-radius:5px"></textarea></div>
+  </div>
+
+  <div class="card noprint">
+    <h2>6. Carry-over / compensation <span class="legend">(evens out extra weekend duty across months)</span></h2>
+    <div id="carry"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn-ghost btn-sm" id="recordCarry">&#43; Add last roster&rsquo;s extras to carry-over</button>
+      <button class="btn-ghost btn-sm" id="clearCarry">Clear all</button>
+      <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="autoCarry"> Auto-add extras after each Generate</label>
+    </div>
+  </div>
+
+  <div class="card noprint">
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <button class="btn-primary" id="genBtn">&#9881; Generate roster</button>
+        <span style="font-size:13px;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap" title="Tick which call slots to fill: e.g. 1-3 = seniors only, 4-7 = juniors only. Untick all = my full settings.">Fill calls:<label style="display:inline-flex;align-items:center;gap:1px"><input type="checkbox" class="genS" value="1">1</label><label style="display:inline-flex;align-items:center;gap:1px"><input type="checkbox" class="genS" value="2">2</label><label style="display:inline-flex;align-items:center;gap:1px"><input type="checkbox" class="genS" value="3">3</label><label style="display:inline-flex;align-items:center;gap:1px"><input type="checkbox" class="genS" value="4">4</label><label style="display:inline-flex;align-items:center;gap:1px"><input type="checkbox" class="genS" value="5">5</label><label style="display:inline-flex;align-items:center;gap:1px"><input type="checkbox" class="genS" value="6">6</label><label style="display:inline-flex;align-items:center;gap:1px"><input type="checkbox" class="genS" value="7">7</label></span>
+        <label style="font-size:13px;display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="genDap" checked> include DAP</label>
+        <label style="font-size:13px;display:inline-flex;align-items:center;gap:5px" title="Fill only Sat/Sun/holiday days first"><input type="checkbox" id="genWk"> weekends/holidays only</label>
+        <button class="btn-ghost btn-sm" id="saveDefBtn">&#11088; Save as default</button>
+        <button class="btn-ghost btn-sm" id="loadAug">Reset to my default</button>
+        <button class="btn-ghost btn-sm" id="factoryBtn">Reset to factory</button>
+      </div>
+      <div class="row">
+        <button class="btn-ghost btn-sm" id="saveCfg">Save setup (file)</button>
+        <button class="btn-ghost btn-sm" id="loadCfgBtn">Load setup (file)</button>
+        <input type="file" id="loadCfg" class="hide" accept=".json">
+      </div>
+    </div>
+  </div>
+
+  <div id="msg"></div>
+
+  <div class="card hide" id="resultCard">
+    <div class="row noprint" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="border:none;margin:0" id="resultTitle">Roster</h2>
+      <div class="row">
+        <button class="btn-ghost btn-sm" id="editBtn">&#9998; Edit roster</button>
+        <button class="btn-2 btn-sm" id="exportBtn">&#8681; Export to Excel</button>
+        <button class="btn-ghost btn-sm" id="printBtn">&#128424; Print all</button>
+        <button class="btn-ghost btn-sm" id="printRosterBtn">&#128424; Print roster only</button>
+        <button class="btn-ghost btn-sm" id="regenBtn">&#8635; Try another arrangement</button>
+      </div>
+    </div>
+    <div id="calendar"></div>
+    <div id="summaryWrap">
+      <h2 style="margin-top:18px">Summary</h2>
+      <div id="summary"></div>
+    </div>
+  </div>
+
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), ce=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e;};
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+const BCOLOR={A:'#1f4e79',B:'#2e75b6',C:'#548235',D:'#b06a00',E:'#7f7f7f',F:'#8e44ad',G:'#e67e22',H:'#16a085',I:'#c0392b',J:'#2c3e50'};
+let LETTERS=['A','B','C','D','E','F','G'];
+const HIGHS_CDN='https://cdn.jsdelivr.net/npm/highs@1.14.2/build/';
+const WDCOLS=[{i:1,n:'Mon'},{i:2,n:'Tue'},{i:3,n:'Wed'},{i:4,n:'Thu'},{i:5,n:'Fri'},{i:6,n:'Sat'},{i:0,n:'Sun'}];
+const DEFBAND={A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,I:9,J:10};
+const SLOTBAND={'1':1,'2':2,'3':3,'4':4,'5':5,'1-2':1,'1-3':1,'1-4':1,'2-3':2,'2-4':2,'3-4':3,'3-5':3,'4-5':4,'4-6':4,'4-7':4,'5-7':5};
+const SLOTRANGE={'1':[1,1],'2':[2,2],'3':[3,3],'4':[4,4],'5':[5,5],'1-2':[1,2],'1-3':[1,3],'1-4':[1,4],'2-3':[2,3],'2-4':[2,4],'3-4':[3,4],'3-5':[3,5],'4-5':[4,5],'4-6':[4,6],'4-7':[4,7],'5-7':[5,7],'any':[1,7]};
+const SLOT_PP=[['','batch default'],['any','any (free)'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['1-2','1-2'],['1-3','1-3'],['1-4','1-4'],['2-3','2-3'],['2-4','2-4'],['3-4','3-4'],['3-5','3-5'],['4-5','4-5'],['4-6','4-6'],['4-7','4-7'],['5-7','5-7']];
+const WK_PP=[['','batch default'],['flex','any (free)'],['both','both'],['sat_only','Saturday only'],['sun_only','Sunday only'],['none','no weekend'],['2sun','2 Sun/Hol (no Sat)'],['2sat','2 Sat (no Sun/Hol)'],['2sun1sat','2 Sun/Hol + 1 Sat'],['2sat1sun','2 Sat + 1 Sun/Hol']];
+const GAP_PP=[['','batch default'],['any','any (no gap)'],['alt','no back-to-back'],['d1','min 1 day'],['d2','min 2 days']];
+const GAPVAL={'any':1,'alt':2,'d1':2,'d2':3};
+const SPECIAL_ACTS=[['no_sun','no Sundays'],['no_sat','no Saturdays'],['no_wknd','no weekend duty'],['off','unavailable on dates'],['minday','min per day (batch)'],['datemin','a date needs N people']];
+function slotInfo(code,rank){if(code==='any'||!code)return{band:rank,top3:true};const b=SLOTBAND[code]||rank;return{band:b,top3:b<=3};}
+
+function defaultState(){
+  return {
+    year:2026, month:8, holidays:'', notes:'', special:[], carry:{}, prevLast:[], prevPrev:[], open:{}, schemaV:3, icu:{picu:[],nicu:[],exempt:[]}, signName:'Dr. Janani Sankar', signTitle:'Medical Director',
+    slots:{0:[5,7],1:[5,7],2:[5,7],3:[5,7],4:[5,7],5:[5,7],6:[5,7]},
+    batches:{
+      A:{label:'A - 2023 Pri DNB',duties:5,rule:'sun_only',min:'',cap:1,slot:'1',gap:'d2'},
+      B:{label:'B - 2024 Sec DNB',duties:5,rule:'sat_only',min:0,cap:1,slot:'1-2',gap:'d2'},
+      C:{label:'C - 2025 Sec DNB',duties:6,rule:'both',min:'',cap:'',slot:'1-3',gap:'d2'},
+      D:{label:'D - 2024 DCH',duties:6,rule:'both',min:'',cap:'',slot:'2-4',gap:'d2'},
+      E:{label:'E - 2024 Pri DNB',duties:6,rule:'both',min:0,cap:'',slot:'3-4',gap:'d2'},
+      F:{label:'F - 2025 Pri DNB',duties:8,rule:'both',min:0,cap:'',slot:'4-7',gap:'d2'},
+      G:{label:'G - 2026 Sec DNB',duties:7,rule:'both',min:0,cap:'',slot:'5-7',gap:'d2'}
+    },
+    docs:{
+      A:[{n:'Vignesh'},{n:'Anand'},{n:'Anirudh'},{n:'Varshini'},{n:'Surabhi'},{n:'Maheswari'}],
+      B:[{n:'Karthik'},{n:'Alex'},{n:'Aswathi'},{n:'Rakesh'},{n:'Kiruthika'},{n:'Soumya'}],
+      C:[{n:'Dharani'},{n:'Maria'},{n:'Sruthi'},{n:'Nandhini'},{n:'Subramanyam'},{n:'Srivathsan'}],
+      D:[{n:'Keerthana'},{n:'Amritha'}],
+      E:[{n:'Pradeep'},{n:'Mansi'},{n:'Kavibarathi'},{n:'Sandhiya'},{n:'Sundar'},{n:'Ajay'}],
+      F:[{n:'Pratiksha'},{n:'Rithy'},{n:'Oviya'},{n:'Nanditha'},{n:'Akshara'},{n:'Souwjaniyaa'},{n:'Sridhar'},{n:'Hareesh'},{n:'Nissi'}],
+      G:[{n:'Harini'},{n:'Praveen'},{n:'Aishwarya'},{n:'Swarnalakshmi'},{n:'Sumaiyabarveen'}]
+    },
+    daps:[{n:'Padmapriya'},{n:'Vigneswari'},{n:'Gayathri'},{n:'Swapna'},{n:'Manjupriya'},{n:'Meruthula'},{n:'Piyush'},{n:'Hamsika'},{n:'Ranjith'},{n:'Janardhanan'}]
+  };
+}
+let ST=null;
+try{const s=localStorage.getItem('rosterState7');if(s)ST=JSON.parse(s);}catch(e){}
+if(!ST)ST=defaultState();
+ST.special=ST.special||[]; ST.notes=ST.notes||''; ST.carry=ST.carry||{}; ST.prevLast=ST.prevLast||[]; ST.prevPrev=ST.prevPrev||[]; ST.open=ST.open||{}; ST.icu=ST.icu||{picu:[],nicu:[]}; ST.icu.picu=ST.icu.picu||[]; ST.icu.nicu=ST.icu.nicu||[]; ST.icu.exempt=ST.icu.exempt||[]; ST.signName=ST.signName||'Dr. Janani Sankar'; ST.signTitle=ST.signTitle||'Medical Director';
+ST.daps=(ST.daps||[]).map(p=>({n:p.n||'',duties:(p.duties!=null?p.duties:''),days:(Array.isArray(p.days)&&p.days.length===7)?p.days:[true,true,true,true,true,true,true],odd:!!p.odd,even:!!p.even,sat:p.sat||'',sun:p.sun||'',gap:(p.gap!=null&&p.gap!=='')?String(p.gap):'4',u:p.u||'',p:p.p||''}));
+if(!ST.dapDef4){ST.daps.forEach(p=>{if(!p.gap||p.gap==='3')p.gap='4';});ST.dapDef4=1;}
+ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:['A','B','C','D','E'];
+['F','G','H'].forEach(L=>{if(ST.batchList.indexOf(L)<0)ST.batchList.push(L);});
+LETTERS=ST.batchList;
+LETTERS.forEach(L=>{ if(!ST.docs[L])ST.docs[L]=[]; ST.docs[L]=ST.docs[L].map(d=>({n:d.n||'',r:d.r||'',u:d.u||'',q:d.q||'',slot:d.slot||'',gap:d.gap||'',p:d.p||''})); if(!ST.batches[L])ST.batches[L]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'}; });
+if(ST.schemaV!==3){ // migrate v1/v2 numeric slot + global gap -> v3
+  const oldg=(ST.gap===2)?'d1':(ST.gap===1?'any':'d2');
+  const num2slot=v=>v<=1?'1-2':v===2?'2-3':(v===2.5?'2-3':(v===3?'3-4':(v===4?'4-7':'5-7')));
+  LETTERS.forEach(L=>{const b=ST.batches[L];if(typeof b.slot==='number')b.slot=num2slot(b.slot);if(!b.slot)b.slot='3-4';if(!b.gap)b.gap=oldg;if(b.min===undefined)b.min='';});
+  ST.schemaV=3; delete ST.gap; delete ST.allowExtra;
+}
+function persist(){try{localStorage.setItem('rosterState7',JSON.stringify(ST));}catch(e){}}
+function normalizeST(){
+  ST.special=ST.special||[];ST.notes=ST.notes||'';ST.carry=ST.carry||{};ST.prevLast=ST.prevLast||[];ST.prevPrev=ST.prevPrev||[];ST.open=ST.open||{};
+  ST.icu=ST.icu||{picu:[],nicu:[]};ST.icu.picu=ST.icu.picu||[];ST.icu.nicu=ST.icu.nicu||[];ST.icu.exempt=ST.icu.exempt||[];ST.signName=ST.signName||'Dr. Janani Sankar';ST.signTitle=ST.signTitle||'Medical Director';
+  ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:['A','B','C','D','E'];
+  LETTERS=ST.batchList;
+  LETTERS.forEach(L=>{ST.docs[L]=(ST.docs[L]||[]).map(d=>({n:d.n||'',r:d.r||'',u:d.u||'',q:d.q||'',slot:d.slot||'',gap:d.gap||'',p:d.p||''}));if(!ST.batches[L])ST.batches[L]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'};});
+  ST.daps=(ST.daps||[]).map(p=>({n:p.n||'',duties:(p.duties!=null?p.duties:''),days:(Array.isArray(p.days)&&p.days.length===7)?p.days:[true,true,true,true,true,true,true],odd:!!p.odd,even:!!p.even,sat:p.sat||'',sun:p.sun||'',gap:(p.gap!=null&&p.gap!=='')?String(p.gap):'4',u:p.u||'',p:p.p||''}));
+  ST.schemaV=3;
+}
+function parseDates(s){const out=[];(s||'').split(',').forEach(tok=>{tok=(tok||'').trim();if(!tok)return;const mm=tok.match(/^(\d+)\s*-\s*(\d+)$/);if(mm){let a=+mm[1],b=+mm[2];if(a>b){const t=a;a=b;b=t;}for(let d=a;d<=b;d++)out.push(d);}else{const v=parseInt(tok,10);if(!isNaN(v))out.push(v);}});return out;}
+function allNames(){const o=[];LETTERS.forEach(L=>ST.docs[L].forEach(d=>{if(d.n)o.push(d.n);}));return o;}
+function mkSel(opts,val,on,extraStyle){const s=ce('select');opts.forEach(p=>{const o=ce('option');o.value=p[0];o.textContent=p[1];s.appendChild(o);});s.value=val;if(extraStyle)s.setAttribute('style',extraStyle);s.onchange=()=>on(s.value);return s;}
+
+function initControls(){
+  const y=$('#year');y.innerHTML='';for(let v=2024;v<=2032;v++){const o=ce('option');o.value=v;o.textContent=v;y.appendChild(o);}
+  const m=$('#month');m.innerHTML='';MONTHS.forEach((nm,idx)=>{const o=ce('option');o.value=idx+1;o.textContent=nm;m.appendChild(o);});
+  y.value=ST.year;m.value=ST.month;$('#holidays').value=ST.holidays;
+  y.onchange=()=>{ST.year=+y.value;persist();buildPrev();};m.onchange=()=>{ST.month=+m.value;persist();buildPrev();};
+  $('#holidays').onchange=e=>{ST.holidays=e.target.value;persist();};
+  const _sn=$('#signName');if(_sn){_sn.value=ST.signName||'Dr. Janani Sankar';_sn.onchange=e=>{ST.signName=e.target.value;persist();};}
+  const _stt=$('#signTitle');if(_stt){_stt.value=ST.signTitle||'Medical Director';_stt.onchange=e=>{ST.signTitle=e.target.value;persist();};}
+  const sc=$('#slotcfg');sc.innerHTML='';
+  WDCOLS.forEach(c=>{const d=ce('div','d');const lab=ce('label');lab.textContent=c.n;d.appendChild(lab);d.appendChild(ce('br'));
+    const mn=ce('input');mn.type='number';mn.min=0;mn.value=ST.slots[c.i][0];mn.title='min';
+    const mx=ce('input');mx.type='number';mx.min=0;mx.value=ST.slots[c.i][1];mx.title='max';
+    mn.onchange=()=>{ST.slots[c.i][0]=+mn.value;persist();};mx.onchange=()=>{ST.slots[c.i][1]=+mx.value;persist();};
+    d.appendChild(mn);d.appendChild(document.createTextNode(' '));d.appendChild(mx);sc.appendChild(d);});
+  buildBatchDoc();buildDapUI();buildPrev();buildSpecial();buildCarry();
+}
+function buildBatchDoc(){
+  const host=$('#batchdoc');host.innerHTML='';
+  const bar=ce('div');bar.style.cssText='display:flex;gap:6px;margin-bottom:8px';const _exp=ce('button','btn-ghost btn-sm');_exp.textContent='Expand all';_exp.onclick=()=>{LETTERS.forEach(L=>ST.open[L]=true);persist();buildBatchDoc();};const _col=ce('button','btn-ghost btn-sm');_col.textContent='Collapse all';_col.onclick=()=>{LETTERS.forEach(L=>ST.open[L]=false);persist();buildBatchDoc();};bar.appendChild(_exp);bar.appendChild(_col);host.appendChild(bar);
+  LETTERS.forEach(L=>{
+    const b=ST.batches[L];const block=ce('div','batchblock');
+    const hdr=ce('div','batchhdr');hdr.style.background=BCOLOR[L];hdr.style.flexWrap='wrap';
+    const chev=ce('span');chev.textContent=ST.open[L]?'▾':'▸';chev.style.cssText='cursor:pointer;width:14px';chev.onclick=()=>{ST.open[L]=!ST.open[L];persist();buildBatchDoc();};
+    const tag=ce('span','batchtag');tag.style.background='rgba(255,255,255,.25)';tag.textContent=L;
+    hdr.appendChild(chev);hdr.appendChild(tag);
+    const lbl=ce('input');lbl.type='text';lbl.value=b.label||L;lbl.title='Batch name (rename)';lbl.style.cssText='width:96px;font-size:11px;font-weight:bold';lbl.onchange=()=>{b.label=lbl.value;persist();};hdr.appendChild(lbl);
+    const wrap=(t,el)=>{const w=ce('span');w.style.cssText='display:inline-flex;flex-direction:column;font-size:10px;color:#fff;opacity:.95';const l=ce('label');l.textContent=t;l.style.opacity='.85';w.appendChild(l);w.appendChild(el);return w;};
+    const di=ce('input');di.type='number';di.min=1;di.value=b.duties;di.style.width='48px';di.onchange=()=>{b.duties=+di.value;persist();buildBatchDoc();};
+    const rs=mkSel(WK_PP.slice(1),b.rule,v=>{b.rule=v;persist();buildBatchDoc();},'font-size:11px');
+    const mi=ce('input');mi.type='number';mi.min=0;mi.placeholder='—';mi.value=b.min;mi.style.width='42px';mi.onchange=()=>{b.min=mi.value===''?'':+mi.value;persist();buildBatchDoc();};
+    const ci=ce('input');ci.type='number';ci.min=0;ci.placeholder='—';ci.value=b.cap;ci.style.width='42px';ci.onchange=()=>{b.cap=ci.value===''?'':+ci.value;persist();};
+    const ss=mkSel(SLOT_PP.slice(1),b.slot,v=>{b.slot=v;persist();},'font-size:11px');
+    const gs=mkSel(GAP_PP.slice(1),b.gap,v=>{b.gap=v;persist();},'font-size:11px');
+    hdr.appendChild(wrap('duties',di));hdr.appendChild(wrap('weekend',rs));hdr.appendChild(wrap('min/day',mi));hdr.appendChild(wrap('max/day',ci));hdr.appendChild(wrap('slots',ss));hdr.appendChild(wrap('min gap',gs));
+    const bu=ce('input');bu.type='text';bu.value=b.u||'';bu.placeholder='\u2014';bu.title='Off days for the WHOLE batch (e.g. 15 or 1-10). Added on top of each person\u2019s own off days.';bu.style.cssText='width:64px;font-size:11px';bu.onchange=()=>{b.u=bu.value;persist();};
+    const bp=ce('input');bp.type='text';bp.value=b.p||'';bp.placeholder='\u2014';bp.title='Preferred (forced) days for the WHOLE batch.';bp.style.cssText='width:64px;font-size:11px';bp.onchange=()=>{b.p=bp.value;persist();};
+    hdr.appendChild(wrap('batch off',bu));hdr.appendChild(wrap('batch pref',bp));
+    const add=ce('button','btn-ghost btn-sm');add.textContent='+ doctor';add.style.marginLeft='auto';add.onclick=()=>{ST.docs[L].push({n:'',r:'',u:'',q:'',slot:'',gap:'',p:''});ST.open[L]=true;persist();buildBatchDoc();buildPrev();buildSpecial();};
+    hdr.appendChild(add);
+    const del=ce('span');del.textContent='\u00d7';del.title='remove this batch';del.style.cssText='cursor:pointer;background:rgba(255,255,255,.3);border-radius:4px;padding:0 7px;margin-left:6px;font-weight:bold';del.onclick=()=>{if(ST.docs[L].some(d=>d.n)&&typeof confirm==='function'&&!confirm('Remove batch '+(b.label||L)+' and its doctors?'))return;const _ix=ST.batchList.indexOf(L);if(_ix>=0)ST.batchList.splice(_ix,1);delete ST.batches[L];delete ST.docs[L];if(ST.open)delete ST.open[L];persist();buildBatchDoc();buildPrev();buildSpecial();};hdr.appendChild(del);
+    block.appendChild(hdr);
+    if(ST.open[L]){
+      const body=ce('div','batchbody');
+      const ch=ce('div','docrow');ch.style.cssText='background:transparent;border:none;font-size:11px;font-weight:bold;color:#666';
+      [['name','1.3'],['duties','.8'],['weekend','1'],['slot','.8'],['min gap','1'],['off days','.9'],['pref days','.9'],['','0']].forEach(p=>{const s=ce('span');s.textContent=p[0];s.style.flex=p[1];ch.appendChild(s);});
+      body.appendChild(ch);
+      ST.docs[L].forEach((d,idx)=>{
+        const row=ce('div','docrow');
+        const nm=ce('input','nm');nm.type='text';nm.placeholder='name';nm.value=d.n;nm.style.flex='1.3';nm.onchange=()=>{d.n=nm.value.trim();persist();buildPrev();buildSpecial();};
+        const qs=ce('select');qs.style.flex='.8';const o0=ce('option');o0.value='';o0.textContent='def '+b.duties;qs.appendChild(o0);for(let q=1;q<=14;q++){const o=ce('option');o.value=q;o.textContent=q+'d';qs.appendChild(o);}qs.value=d.q||'';qs.onchange=()=>{d.q=qs.value;persist();};
+        const rs2=mkSel(WK_PP,d.r,v=>{d.r=v;persist();},'flex:1;min-width:0');
+        const ss2=mkSel(SLOT_PP,d.slot,v=>{d.slot=v;persist();},'flex:.8;min-width:0');
+        const gs2=mkSel(GAP_PP,d.gap,v=>{d.gap=v;persist();},'flex:1;min-width:0');
+        const un=ce('input','un');un.type='text';un.placeholder='off days';un.value=d.u;un.style.cssText='flex:.9;min-width:0;width:auto';un.onchange=()=>{d.u=un.value;persist();};
+        const pf=ce('input','un');pf.type='text';pf.placeholder='pref days';pf.value=d.p||'';pf.title='Dates this doctor WANTS duty (comma-sep). Forced when possible.';pf.style.cssText='flex:.9;min-width:0;width:auto';pf.onchange=()=>{d.p=pf.value;persist();};
+        const x=ce('span','x');x.textContent='×';x.onclick=()=>{ST.docs[L].splice(idx,1);persist();buildBatchDoc();buildPrev();buildSpecial();};
+        [nm,qs,rs2,ss2,gs2,un,pf,x].forEach(el=>row.appendChild(el));
+        body.appendChild(row);
+      });
+      block.appendChild(body);
+    }
+    host.appendChild(block);
+  });
+  const addB=ce('button','btn-ghost btn-sm');addB.textContent='+ add batch';addB.style.marginTop='4px';addB.onclick=()=>{const all='ABCDEFGHIJKLMNOPQRST';const nx=[...all].find(c=>ST.batchList.indexOf(c)<0);if(!nx)return;ST.batchList.push(nx);ST.batches[nx]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'};ST.docs[nx]=[];ST.open[nx]=true;persist();buildBatchDoc();buildPrev();buildSpecial();};
+  host.appendChild(addB);
+}
+function buildPrev(){
+  const host=$('#prev');if(!host)return;host.innerHTML='';
+  const names=allNames();
+  const mk=(key,label)=>{
+    const w=ce('div');w.style.flex='1';
+    const t=ce('div','tips');t.style.marginTop='0';t.textContent=label;w.appendChild(t);
+    const box=ce('div');box.style.cssText='border:1px solid var(--line);border-radius:6px;padding:5px;min-height:42px';
+    ST[key]=ST[key].filter(n=>names.includes(n));
+    ST[key].forEach(n=>{const chip=ce('span');chip.style.cssText='display:inline-block;background:#e6f0fb;color:#1f4e79;border-radius:10px;padding:2px 8px;margin:2px;font-size:12px;cursor:pointer';chip.textContent=n+' ×';chip.onclick=()=>{ST[key]=ST[key].filter(x=>x!==n);persist();buildPrev();};box.appendChild(chip);});
+    const sel=ce('select');const o0=ce('option');o0.value='';o0.textContent='+ add…';sel.appendChild(o0);
+    names.filter(n=>!ST[key].includes(n)).forEach(n=>{const o=ce('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+    sel.style.marginTop='4px';sel.onchange=()=>{if(sel.value){ST[key].push(sel.value);persist();buildPrev();}};
+    box.appendChild(sel);w.appendChild(box);return w;
+  };
+  const r=ce('div');r.style.cssText='display:flex;gap:12px;flex-wrap:wrap';
+  r.appendChild(mk('prevLast','On duty the LAST day of last month'));
+  r.appendChild(mk('prevPrev','On duty the 2nd-last day'));
+  host.appendChild(r);
+  buildIcuUI();
+}
+function buildIcuUI(){
+  const host=$('#icu');if(!host)return;host.innerHTML='';
+  const names=allNames();
+  ST.icu=ST.icu||{picu:[],nicu:[]};ST.icu.picu=(ST.icu.picu||[]).filter(n=>names.includes(n));ST.icu.nicu=(ST.icu.nicu||[]).filter(n=>names.includes(n));ST.icu.exempt=(ST.icu.exempt||[]).filter(n=>names.includes(n));
+  const mk=(key,label,color)=>{
+    const w=ce('div');w.style.flex='1';
+    const t=ce('div','tips');t.style.marginTop='0';t.innerHTML='<b>'+label+'</b>';w.appendChild(t);
+    const box=ce('div');box.style.cssText='border:1px solid var(--line);border-radius:6px;padding:5px;min-height:42px';
+    ST.icu[key].forEach(n=>{const chip=ce('span');chip.style.cssText='display:inline-block;background:'+color+';color:#fff;border-radius:10px;padding:2px 8px;margin:2px;font-size:12px;cursor:pointer';chip.textContent=n+' ×';chip.onclick=()=>{ST.icu[key]=ST.icu[key].filter(x=>x!==n);persist();buildIcuUI();};box.appendChild(chip);});
+    const sel=ce('select');const o0=ce('option');o0.value='';o0.textContent='+ add…';sel.appendChild(o0);
+    const taken=new Set([].concat(ST.icu.picu||[],ST.icu.nicu||[],ST.icu.exempt||[]));
+    names.filter(n=>!taken.has(n)).forEach(n=>{const o=ce('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+    sel.style.marginTop='4px';sel.onchange=()=>{if(sel.value){ST.icu[key].push(sel.value);persist();buildIcuUI();}};
+    box.appendChild(sel);w.appendChild(box);return w;
+  };
+  const r=ce('div');r.style.cssText='display:flex;gap:12px;flex-wrap:wrap';
+  r.appendChild(mk('picu','PICU (posted this month)','#7f1d9b'));r.appendChild(mk('nicu','NICU (posted this month)','#146c94'));r.appendChild(mk('exempt','Exemptions (exam / study leave)','#b06a00'));
+  host.appendChild(r);
+}
+function buildDapUI(){
+  const host=$('#dap');if(!host)return;host.innerHTML='';
+  const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const chk=(lab,val,on)=>{const l=ce('label');l.style.cssText='font-size:10px;display:inline-flex;flex-direction:column;align-items:center;color:#555;gap:1px';const cb=ce('input');cb.type='checkbox';cb.checked=!!val;cb.style.margin='0';cb.onchange=()=>on(cb.checked);l.appendChild(document.createTextNode(lab));l.appendChild(cb);return l;};
+  (ST.daps||[]).forEach((p,idx)=>{
+    const row=ce('div','docrow');row.style.flexWrap='wrap';
+    const nm=ce('input','nm');nm.type='text';nm.placeholder='DAP name';nm.value=p.n;nm.style.flex='1.2';nm.onchange=()=>{p.n=nm.value.trim();persist();};
+    const du=ce('input');du.type='number';du.min=0;du.placeholder='#/mo';du.title='Target duties this month (blank = balanced)';du.value=p.duties;du.style.width='54px';du.onchange=()=>{p.duties=du.value===''?'':+du.value;persist();};
+    const dw=ce('span');dw.style.cssText='display:flex;gap:3px;flex-wrap:wrap;align-items:flex-end';
+    [1,2,3,4,5,6,0].forEach(wi=>dw.appendChild(chk(DN[wi],p.days[wi],v=>{p.days[wi]=v;persist();})));
+    dw.appendChild(chk('Odd',p.odd,v=>{p.odd=v;persist();}));
+    dw.appendChild(chk('Even',p.even,v=>{p.even=v;persist();}));
+    const st=mkSel([['','Sat: any'],['one','\u22641 Sat'],['no','no Sat']],p.sat,v=>{p.sat=v;persist();},'font-size:11px');
+    const su=mkSel([['','Sun: any'],['one','\u22641 Sun'],['no','no Sun']],p.sun,v=>{p.sun=v;persist();},'font-size:11px');
+    const un=ce('input','un');un.type='text';un.placeholder='off days';un.value=p.u;un.onchange=()=>{p.u=un.value;persist();};
+    const pf=ce('input','un');pf.type='text';pf.placeholder='pref days';pf.value=p.p||'';pf.title='Dates this DAP WANTS duty (comma-sep). Forced when possible.';pf.onchange=()=>{p.p=pf.value;persist();};
+    const x=ce('span','x');x.textContent='\u00d7';x.onclick=()=>{ST.daps.splice(idx,1);persist();buildDapUI();};
+    const gp=mkSel([['1','no gap'],['3','min 3 days'],['4','min 4 days'],['5','min 5 days'],['7','min 1 week']],p.gap||'4',v=>{p.gap=v;persist();},'font-size:11px');
+    [nm,du,dw,st,su,gp,un,pf,x].forEach(e=>row.appendChild(e));host.appendChild(row);
+  });
+}
+function subjectOptions(){const o=[];LETTERS.forEach(L=>{if(ST.docs[L].some(d=>d.n))o.push(['batch:'+L,'Batch '+L]);});allNames().forEach(n=>o.push(['doc:'+n,n]));return o;}
+function buildSpecial(){
+  const host=$('#special');if(!host)return;host.innerHTML='';const subs=subjectOptions();
+  (ST.special||[]).forEach((r,idx)=>{
+    const row=ce('div','docrow');
+    const who=mkSel(subs,r.who,v=>{r.who=v;persist();});
+    const act=mkSel(SPECIAL_ACTS,r.act,v=>{r.act=v;persist();buildSpecial();});
+    const val=ce('input','un');val.type='text';val.style.width='140px';const need=['off','minday','datemin'].indexOf(r.act)>=0;
+    val.placeholder=r.act==='off'?'dates 5,12':r.act==='minday'?'number':r.act==='datemin'?'date=count 15=3':'';val.value=r.val||'';val.disabled=!need;val.onchange=()=>{r.val=val.value;persist();};
+    const x=ce('span','x');x.textContent='×';x.onclick=()=>{ST.special.splice(idx,1);persist();buildSpecial();};
+    [who,act,val,x].forEach(el=>row.appendChild(el));host.appendChild(row);
+  });
+  const notes=$('#notes');if(notes){notes.value=ST.notes||'';notes.onchange=()=>{ST.notes=notes.value;persist();};}
+}
+function buildCarry(){
+  const host=$('#carry');if(!host)return;host.innerHTML='';
+  const withBal=allNames().filter(n=>ST.carry[n]);
+  if(!withBal.length){host.innerHTML='<p class="tips">No carry-over yet — everyone even.</p>';return;}
+  const grid=ce('div','doclist');
+  withBal.sort((a,b)=>ST.carry[b]-ST.carry[a]).forEach(n=>{const row=ce('div','docrow');const lab=ce('span');lab.textContent=n;lab.style.cssText='flex:1;padding:4px';
+    const inp=ce('input','un');inp.type='number';inp.style.width='60px';inp.value=ST.carry[n];inp.onchange=()=>{const v=+inp.value;if(v)ST.carry[n]=v;else delete ST.carry[n];persist();buildCarry();};
+    row.appendChild(lab);row.appendChild(inp);grid.appendChild(row);});
+  host.appendChild(grid);
+}
+
+function buildSlotCalc(){
+  const host=$('#slotcalc');if(!host)return;
+  const Y=ST.year,M=ST.month,nd=new Date(Y,M,0).getDate();
+  const icuSet=new Set([].concat((ST.icu&&ST.icu.picu)||[],(ST.icu&&ST.icu.nicu)||[],(ST.icu&&ST.icu.exempt)||[]));
+  const rows=[];let totalDuties=0,totalPeople=0;
+  LETTERS.forEach(L=>{const b=ST.batches[L]||{};const act=(ST.docs[L]||[]).filter(d=>d.n&&!icuSet.has(d.n));if(!act.length)return;
+    const code=b.slot||'3-4';const rng=SLOTRANGE[code]||[SLOTBAND[code]||3,SLOTBAND[code]||3];
+    const duties=act.reduce((s,d)=>s+((d.q!==''&&d.q!=null)?+d.q:(b.duties||0)),0);
+    totalDuties+=duties;totalPeople+=act.length;
+    rows.push({L:L,label:b.label||L,people:act.length,duties:duties,lo:Math.min(rng[0],rng[1]),hi:Math.max(rng[0],rng[1]),maxday:(b.cap!==''&&b.cap!=null)?+b.cap:null});});
+  if(!rows.length){host.innerHTML='<p class="tips">Add some doctors first.</p>';return;}
+  let seatsMin=0,seatsMax=0;for(let i=0;i<7;i++){seatsMin+=(ST.slots[i]||[5,7])[0];seatsMax+=(ST.slots[i]||[5,7])[1];}
+  // rough per-month seats using average of weekday slot rows scaled to nd
+  const avgMin=Math.round(seatsMin/7*nd),avgMax=Math.round(seatsMax/7*nd);
+  let html='<div class="tips" style="margin-top:0">'+MONTHS[M-1]+' '+Y+' &middot; '+nd+' days &middot; '+totalPeople+' active doctors &middot; '+totalDuties+' total duties &middot; seats '+avgMin+'\u2013'+avgMax+'</div>';
+  const caps=[...new Set(rows.map(r=>r.hi))].sort((a,b)=>a-b);const maxCap=Math.max.apply(null,caps);
+  html+='<table><thead><tr><th>Calls 1\u2013c</th><th>Batches that must fit here</th><th>Their duties</th><th>Seats (c\u00d7'+nd+')</th><th>Fit</th></tr></thead><tbody>';
+  caps.forEach(c=>{if(c>=maxCap)return;const tr=rows.filter(r=>r.hi<=c);const D=tr.reduce((s,r)=>s+r.duties,0);const seats=c*nd;const ok=D<=seats;
+    html+='<tr><td><b>1\u2013'+c+'</b></td><td>'+tr.map(r=>r.L).join(', ')+'</td><td>'+D+'</td><td>'+seats+'</td><td>'+(ok?'<span class="pill ok">fits (+'+(seats-D)+')</span>':'<span class="pill bad">over by '+(D-seats)+'</span>')+'</td></tr>';});
+  html+='</tbody></table>';
+  html+='<table style="margin-top:10px"><thead><tr><th>Batch</th><th>People</th><th>Duties</th><th>Call slot(s)</th><th>Max/day</th><th>Days it can cover a call (\u2264 dutySupply / maxday)</th></tr></thead><tbody>';
+  rows.forEach(r=>{const perday=r.maxday||r.people;const daysCover=Math.min(r.duties,perday*nd);
+    html+='<tr><td>'+r.label+'</td><td>'+r.people+'</td><td>'+r.duties+'</td><td>call '+(r.lo===r.hi?r.hi:r.lo+'\u2013'+r.hi)+'</td><td>'+(r.maxday!=null?r.maxday:'\u2014')+'</td><td>'+daysCover+' day(s)</td></tr>';});
+  html+='</tbody></table>';
+  if(LAST&&LAST.r&&LAST.r.slotcount){
+    const bp={};Object.keys(LAST.cfg.docs).forEach(n=>{const b=LAST.cfg.docs[n].batch;const sc=LAST.r.slotcount[n]||{};Object.keys(sc).forEach(p=>{bp[p]=bp[p]||{};bp[p][b]=(bp[p][b]||0)+sc[p];});});
+    const ps=Object.keys(bp).map(Number).sort((a,b)=>a-b);
+    if(ps.length){html+='<div class="tips" style="margin-top:10px"><b>Last generated roster \u2014 who actually filled each call:</b></div>';
+      html+='<table><thead><tr><th>Call</th><th>Filled by (batch \u00d7 duties)</th></tr></thead><tbody>';
+      ps.forEach(p=>{html+='<tr><td><b>'+p+'</b></td><td>'+Object.keys(bp[p]).sort().map(b=>b+'\u00d7'+bp[p][b]).join(', ')+'</td></tr>';});
+      html+='</tbody></table>';}
+  }
+  {const holset=new Set(parseDates(ST.holidays));let nSat=0,nSun=0;for(let d=1;d<=nd;d++){const w=new Date(Y,M-1,d).getDay();const isH=holset.has(d);if(isH||w===0)nSun++;else if(w===6)nSat++;}const nWk=nd-nSat-nSun;
+   const mpd=Math.max.apply(null,[0,1,2,3,4,5,6].map(i=>(ST.slots[i]||[5,7])[1]));
+   const wkOf=(rule,n)=>{switch(rule){case 'sat_only':return[n,0];case 'sun_only':return[0,n];case 'both':return[n,n];case '2sun':return[0,2*n];case '2sat':return[2*n,0];case '2sun1sat':return[n,2*n];case '2sat1sun':return[2*n,n];default:return[0,0];}};
+   html+='<div class="tips" style="margin-top:12px"><b>Day-type load</b> \u2014 fill Sat/Sun-Hol first, then weekdays. Red = more duties than seats on that day-type:</div>';
+   html+='<table><thead><tr><th>Batch</th><th>Saturday ('+nSat+'d)</th><th>Sun/Hol ('+nSun+'d)</th><th>Weekday ('+nWk+'d)</th></tr></thead><tbody>';
+   let tSat=0,tSun=0,tWk=0;
+   rows.forEach(r=>{const rule=(ST.batches[r.L]||{}).rule||'both';const wr=wkOf(rule,r.people);const sa=wr[0],su=wr[1];const wk=Math.max(0,r.duties-sa-su);tSat+=sa;tSun+=su;tWk+=wk;
+     html+='<tr><td>'+r.L+' <span class="legend">('+rule+')</span></td><td>'+(sa||'\u2013')+'</td><td>'+(su||'\u2013')+'</td><td>'+wk+'</td></tr>';});
+   const cell=(v,s)=>{const cls=v>s?'bad':(v>=s*0.9?'':'ok');const st=cls===''?' style="background:#f5c26b;color:#5a3d00"':'';return '<span class="pill '+cls+'"'+st+'>'+v+' / '+s+(v>s?' over':(v>=s*0.9?' tight':''))+'</span>';};
+   html+='<tr style="font-weight:bold"><td>TOTAL vs seats</td><td>'+cell(tSat,nSat*mpd)+'</td><td>'+cell(tSun,nSun*mpd)+'</td><td>'+cell(tWk,nWk*mpd)+'</td></tr>';
+   html+='</tbody></table><p class="tips">Seats = (days of that type) \u00d7 (max/day). A red column can\u2019t hold everyone who needs it \u2014 relax a batch\u2019s weekend rule to "any (free)", move people to ICU, or add a holiday.</p>';}
+  host.innerHTML=html;
+}
+function buildCfg(){
+  const Y=ST.year,M=ST.month,nd=new Date(Y,M,0).getDate();
+  const holidays=parseDates(ST.holidays);
+  const satsSet=new Set(),sunSet=new Set();
+  for(let d=1;d<=nd;d++){const w=new Date(Y,M-1,d).getDay();if(w===6)satsSet.add(d);if(w===0)sunSet.add(d);}
+  holidays.forEach(d=>{sunSet.add(d);satsSet.delete(d);});
+  const noSun=new Set(),noSat=new Set(),noWknd=new Set(),off={},batchMinOv={},slotMinOverride={};
+  const tgt=who=>{if(!who)return[];if(who.indexOf('batch:')===0)return ST.docs[who.slice(6)].filter(d=>d.n).map(d=>d.n);if(who.indexOf('doc:')===0)return[who.slice(4)];return[];};
+  (ST.special||[]).forEach(r=>{const ns=tgt(r.who);
+    if(r.act==='no_sun')ns.forEach(n=>noSun.add(n));
+    else if(r.act==='no_sat')ns.forEach(n=>noSat.add(n));
+    else if(r.act==='no_wknd')ns.forEach(n=>noWknd.add(n));
+    else if(r.act==='off'){const ds=parseDates(r.val);ns.forEach(n=>off[n]=(off[n]||[]).concat(ds));}
+    else if(r.act==='minday'&&r.who.indexOf('batch:')===0){const v=parseInt(r.val);if(!isNaN(v))batchMinOv[r.who.slice(6)]=v;}
+    else if(r.act==='datemin'){const mm=(r.val||'').split('=');const d=parseInt(mm[0]),cc=parseInt(mm[1]);if(!isNaN(d)&&!isNaN(cc))slotMinOverride[d]=cc;}
+  });
+  const MAP_NOSUN={both:'sat_only',sun_only:'none','2sun':'none'};
+  const MAP_NOSAT={both:'sun_only',sat_only:'none','2sat':'none'};
+  const icuSet=new Set([].concat((ST.icu&&ST.icu.picu)||[],(ST.icu&&ST.icu.nicu)||[],(ST.icu&&ST.icu.exempt)||[]));
+  const docs={};let rank=0;const rk={};
+  LETTERS.forEach(L=>{if(ST.docs[L].some(d=>d.n)){rank++;rk[L]=rank;}});
+  LETTERS.forEach(L=>{const b=ST.batches[L];
+    ST.docs[L].forEach(d=>{if(!d.n)return;if(icuSet.has(d.n))return;
+      let W=d.r||b.rule;let unav=parseDates(d.u).concat(off[d.n]||[]).concat(parseDates(b.u||''));
+      if(noWknd.has(d.n))W='none';
+      else{
+        if(noSun.has(d.n)){if(MAP_NOSUN[W])W=MAP_NOSUN[W];else if(W==='flex')unav=unav.concat([...sunSet]);}
+        if(noSat.has(d.n)){if(MAP_NOSAT[W])W=MAP_NOSAT[W];else if(W==='flex')unav=unav.concat([...satsSet]);}
+      }
+      const si=slotInfo(d.slot||b.slot,rk[L]);const gcode=d.gap||b.gap||'d2';const scode=d.slot||b.slot;
+      docs[d.n]={batch:L,quota:(d.q!==''&&d.q!=null)?+d.q:b.duties,rank:rk[L],W,band:si.band,top3:si.top3,gap:GAPVAL[gcode]||3,unavail:unav,pref:parseDates(d.p||'').concat(parseDates(b.p||'')),srange:(SLOTRANGE[scode]||[si.band,si.band]).slice()};
+    });
+  });
+  const caps={},batchMin={};
+  LETTERS.forEach(L=>{if(!ST.docs[L].some(d=>d.n))return;const c=ST.batches[L].cap;const mn=(batchMinOv[L]!==undefined?batchMinOv[L]:ST.batches[L].min);
+    if(c!==''&&c!=null&&!isNaN(c))caps[L]=+c;if(mn!==''&&mn!=null&&!isNaN(mn))batchMin[L]=+mn;});
+  const slots={};for(let i=0;i<7;i++)slots[i]=[ST.slots[i][0],ST.slots[i][1]];
+  const daps=(ST.daps||[]).filter(p=>p.n).map(p=>({n:p.n,days:p.days.map((v,i)=>v?i:-1).filter(i=>i>=0),odd:!!p.odd,even:!!p.even,sat:p.sat||'',sun:p.sun||'',target:(p.duties!==''&&p.duties!=null)?+p.duties:null,gap:(p.gap&&+p.gap)||4,unavail:parseDates(p.u),pref:parseDates(p.p||'')}));
+  return {year:Y,month:M,holidays,topN:3,docs,caps,batchMin,slots,slotMinOverride,allowExtra:true,carry:ST.carry||{},prevLast:ST.prevLast||[],prevPrev:ST.prevPrev||[],daps,notes:ST.notes||'',icu:{picu:((ST.icu&&ST.icu.picu)||[]).slice(),nicu:((ST.icu&&ST.icu.nicu)||[]).slice(),exempt:((ST.icu&&ST.icu.exempt)||[]).slice()}};
+}
+function buildLP(cfg,seed){
+  let s=(seed>>>0)||1;const rng=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+  const Y=cfg.year,M=cfg.month,nd=new Date(Y,M,0).getDate();
+  const days=[];for(let d=1;d<=nd;d++)days.push(d);
+  const wd={};for(const d of days)wd[d]=new Date(Y,M-1,d).getDay();
+  const sats=new Set(days.filter(d=>wd[d]===6));const sunh=new Set(days.filter(d=>wd[d]===0).concat(cfg.holidays||[]));(cfg.holidays||[]).forEach(hd=>sats.delete(hd));
+  const names=Object.keys(cfg.docs);const idx={};names.forEach((n,i)=>idx[n]=i);
+  const _holS=new Set(cfg.holidays||[]);const smin={},smax={};for(const d of days){const sl=cfg.slots[_holS.has(d)?0:wd[d]];smin[d]=sl[0];smax[d]=sl[1];}
+  for(const dd in (cfg.slotMinOverride||{}))smin[+dd]=cfg.slotMinOverride[dd];
+  if(cfg.weekendOnly)for(const d of days){if(!sats.has(d)&&!sunh.has(d)){smin[d]=0;smax[d]=0;}}
+  const gapOf=n=>cfg.docs[n].gap||3;
+  let _totQ=0;for(const _n of names)_totQ+=cfg.docs[_n].quota;const _actD=days.filter(d=>smax[d]>0);const _Tavg=_actD.length?_totQ/_actD.length:0;const _Tf=Math.floor(_Tavg),_Tc=Math.ceil(_Tavg);const _bal=!cfg.capN&&_actD.length>0;
+  const prevBlock={};
+  (cfg.prevLast||[]).forEach(n=>{if(!cfg.docs[n])return;const g=gapOf(n);for(let d=1;d<=g-1;d++)(prevBlock[n]=prevBlock[n]||[]).push(d);});
+  (cfg.prevPrev||[]).forEach(n=>{if(!cfg.docs[n])return;const g=gapOf(n);for(let d=1;d<=g-2;d++)(prevBlock[n]=prevBlock[n]||[]).push(d);});
+  const wf=(W,d)=>{if(sats.has(d)&&(W==='sun_only'||W==='none'||W==='2sun'))return true;if(sunh.has(d)&&(W==='sat_only'||W==='none'||W==='2sat'))return true;return false;};
+  const allowed={};
+  for(const n of names){const D=cfg.docs[n];const un=new Set((D.unavail||[]).concat(prevBlock[n]||[]));const pref=(D.pref||[]).filter(d=>!un.has(d)&&d>=1&&d<=nd);const a=[];for(const d of days){if(un.has(d))continue;if(wf(D.W,d)&&pref.indexOf(d)<0)continue;a.push(d);}allowed[n]=a;}
+  const V=(n,d)=>'x_'+idx[n]+'_'+d,E=n=>'e_'+idx[n],E2=n=>'e2_'+idx[n];
+  const canExtra=n=>cfg.allowExtra&&['both','sun_only','flex'].indexOf(cfg.docs[n].W)>=0;
+  const extraPeople=names.filter(canExtra);
+  const daps=cfg.daps||[];
+  const dapElig=daps.map(p=>{const st=new Set();for(const d of days){if(p.days.indexOf(wd[d])<0)continue;if((p.unavail||[]).indexOf(d)>=0)continue;if(p.odd&&!p.even&&d%2===0)continue;if(p.even&&!p.odd&&d%2===1)continue;if(p.sat==='no'&&sats.has(d))continue;if(p.sun==='no'&&sunh.has(d))continue;st.add(d);}(p.pref||[]).forEach(d=>{if(d>=1&&d<=nd&&(p.unavail||[]).indexOf(d)<0)st.add(d);});return st;});
+  const Yv=(pi,dd)=>'y_'+pi+'_'+dd;const dapVars=[];daps.forEach((p,pi)=>{for(const d of days)if(dapElig[pi].has(d))dapVars.push(Yv(pi,d));});
+  const dapMax=dapVars.length>0;
+  const vars=[];for(const n of names)for(const d of allowed[n])vars.push(V(n,d));
+  const bins=vars.slice();extraPeople.forEach(n=>{bins.push(E(n));bins.push(E2(n));});
+  const capHi={};names.forEach(n=>{const sr=cfg.docs[n].srange;capHi[n]=sr?Math.max(sr[0],sr[1]):(cfg.docs[n].band||9);});const maxCapV=Math.max(1,...Object.values(capHi).map(Number));
+  const L=[];L.push('Minimize');
+  const obj=[];for(const n of names)for(const d of allowed[n]){const w=(sats.has(d)?1:0)+rng()*0.05;obj.push(w.toFixed(4)+' '+V(n,d));}
+  extraPeople.forEach(n=>obj.push((5+(((cfg.carry&&cfg.carry[n])||0)*12)+((capHi[n]||9)<=2?60:0))+' '+E(n)));
+  extraPeople.forEach(n=>obj.push((45+((capHi[n]||9)<=2?60:0))+' '+E2(n)));
+  if(dapMax)obj.push('40 dapmax');
+  dapVars.forEach(v=>obj.push('-1000 '+v));
+  daps.forEach((p,pi)=>{(p.pref||[]).forEach(d=>{if(dapElig[pi].has(d))obj.push('-3000 '+Yv(pi,d));});});
+  daps.forEach((p,pi)=>{if(p.target!=null&&dapElig[pi].size)obj.push('30 o_'+pi+' + 30 u_'+pi);});
+  if(_bal)for(const d of _actD)obj.push('4 hp_'+d+' + 4 hm_'+d);
+  L.push(' obj: '+(obj.join(' + ')||'0'));L.push('Subject To');let c=0;
+  for(const n of names){const D=cfg.docs[n];const W=D.W;
+    L.push(' q'+(c++)+': '+allowed[n].map(d=>V(n,d)).join(' + ')+(cfg.capN?' <= ':' = ')+D.quota);
+    const SA=allowed[n].filter(d=>sats.has(d)),SU=allowed[n].filter(d=>sunh.has(d));const hasE=extraPeople.indexOf(n)>=0;
+    const sumSA=SA.map(d=>V(n,d)).join(' + '),sumSU=SU.map(d=>V(n,d)).join(' + ');
+    if(W==='both'){if(SU.length)L.push(' wu'+(c++)+': '+sumSU+(hasE?' - '+E(n)+' - '+E2(n):'')+' <= 1');if(SA.length){L.push(' ws'+(c++)+': '+sumSA+(hasE?' + '+E(n):'')+' >= 1');L.push(' wh'+(c++)+': '+sumSA+' <= 2');}if(SU.length&&SA.length)L.push(' wt'+(c++)+': '+sumSU+' + '+sumSA+(hasE?' - '+E2(n):'')+' = 2');else if(SU.length)L.push(' wo'+(c++)+': '+sumSU+' >= 1');}
+    else if(W==='sun_only'){if(SU.length)L.push(' su'+(c++)+': '+sumSU+(hasE?' - '+E(n):'')+' = 1');}
+    else if(W==='sat_only'){if(SA.length){L.push(' sl'+(c++)+': '+sumSA+' >= 1');L.push(' sh'+(c++)+': '+sumSA+' <= 2');}}
+    else if(W==='flex'){if(SU.length)L.push(' su'+(c++)+': '+sumSU+(hasE?' - '+E(n):'')+' <= 1');if(SA.length)L.push(' sh'+(c++)+': '+sumSA+(hasE?' + 2 '+E(n):'')+' <= 2');}
+    else if(W==='2sun'){if(SU.length)L.push(' su'+(c++)+': '+sumSU+' = 2');}
+    else if(W==='2sun1sat'){if(SU.length)L.push(' su'+(c++)+': '+sumSU+' = 2');if(SA.length)L.push(' sa'+(c++)+': '+sumSA+' = 1');}
+    else if(W==='2sat1sun'){if(SA.length)L.push(' sa'+(c++)+': '+sumSA+' = 2');if(SU.length)L.push(' su'+(c++)+': '+sumSU+' = 1');}
+    else if(W==='2sat'){if(SA.length)L.push(' sa'+(c++)+': '+sumSA+' = 2');}
+    const g=gapOf(n);for(const d of allowed[n]){for(let k=1;k<g;k++){if(allowed[n].indexOf(d+k)>=0)L.push(' g'+(c++)+': '+V(n,d)+' + '+V(n,d+k)+' <= 1');}}
+  }
+  for(const n of names){(cfg.docs[n].pref||[]).forEach(d=>{if(allowed[n].indexOf(d)>=0)L.push(' pf'+(c++)+': '+V(n,d)+' = 1');});}
+  for(const d of days){const on=names.filter(n=>allowed[n].indexOf(d)>=0);if(!on.length)continue;
+    L.push(' dl'+(c++)+': '+on.map(n=>V(n,d)).join(' + ')+' >= '+smin[d]);
+    L.push(' dh'+(c++)+': '+on.map(n=>V(n,d)).join(' + ')+' <= '+smax[d]);
+    if(_bal&&smax[d]>0){const _hs=on.map(n=>V(n,d)).join(' + ');L.push(' hbu'+(c++)+': '+_hs+' - hp_'+d+' <= '+_Tc);L.push(' hbl'+(c++)+': '+_hs+' + hm_'+d+' >= '+_Tf);}
+    {const seen={};on.forEach(n=>seen[capHi[n]]=1);Object.keys(seen).map(Number).sort((a,b)=>a-b).forEach(cl=>{if(cl>=maxCapV)return;const le=on.filter(n=>capHi[n]<=cl);if(le.length>cl)L.push(' cx'+cl+'_'+(c++)+': '+le.map(n=>V(n,d)).join(' + ')+' <= '+cl);});}
+    if(cfg.topN>0){const top=on.filter(n=>cfg.docs[n].top3);const need=Math.min(cfg.topN,smin[d]);if(top.length&&need>0)L.push(' tp'+(c++)+': '+top.map(n=>V(n,d)).join(' + ')+' >= '+need);}
+    for(const b in (cfg.batchMin||{})){if(sunh.has(d))continue;const eb=on.filter(n=>cfg.docs[n].batch===b);if(eb.length)L.push(' bm'+(c++)+': '+eb.map(n=>V(n,d)).join(' + ')+' >= '+cfg.batchMin[b]);}
+    for(const b in (cfg.caps||{})){const eb=on.filter(n=>cfg.docs[n].batch===b);if(eb.length)L.push(' bc'+(c++)+': '+eb.map(n=>V(n,d)).join(' + ')+' <= '+cfg.caps[b]);}
+  }
+  for(const d of days){const el=[];daps.forEach((p,pi)=>{if(dapElig[pi].has(d))el.push(pi);});if(el.length)L.push(' dapd'+(c++)+': '+el.map(pi=>Yv(pi,d)).join(' + ')+' <= 1');}
+  daps.forEach((p,pi)=>{const gp=p.gap||3;const dd=days.filter(d=>dapElig[pi].has(d));for(const d of dd)for(let k=1;k<gp;k++){if(dapElig[pi].has(d+k))L.push(' dg'+(c++)+': '+Yv(pi,d)+' + '+Yv(pi,d+k)+' <= 1');}});
+  daps.forEach((p,pi)=>{const vs=days.filter(d=>dapElig[pi].has(d)).map(d=>Yv(pi,d));if(!vs.length)return;L.push(' dapl'+(c++)+': '+vs.join(' + ')+' - dapmax <= 0');if(p.sat==='one'){const sv=days.filter(d=>dapElig[pi].has(d)&&sats.has(d)).map(d=>Yv(pi,d));if(sv.length)L.push(' dsat'+(c++)+': '+sv.join(' + ')+' <= 1');}if(p.sun==='one'){const sv=days.filter(d=>dapElig[pi].has(d)&&sunh.has(d)).map(d=>Yv(pi,d));if(sv.length)L.push(' dsun'+(c++)+': '+sv.join(' + ')+' <= 1');}if(p.target!=null)L.push(' dtar'+(c++)+': '+vs.join(' + ')+' - o_'+pi+' + u_'+pi+' = '+p.target);});
+  L.push('Binary');L.push(' '+bins.concat(dapVars).join(' '));
+  if(dapMax){L.push('General');L.push(' dapmax');}
+  L.push('End');
+  return {lp:L.join('\n'),V,E,E2,extraPeople,names,days,allowed,sats:[...sats],sunh:[...sunh],daps,dapElig,Yv};
+}
+let _highs=null;
+function getHighs(){if(!_highs){if(typeof Module==='undefined')return Promise.reject(new Error('solver not loaded'));_highs=Module({locateFile:f=>HIGHS_CDN+f});}return _highs;}
+function verify(res,cfg){
+  const {roster,days,sats,sunh}=res;const S=new Set(sats),U=new Set(sunh);const issues={docs:{},days:new Set(),list:[]};
+  const byd={};Object.keys(cfg.docs).forEach(n=>byd[n]=[]);days.forEach(d=>roster[d].forEach(n=>{(byd[n]=byd[n]||[]).push(d);}));
+  Object.keys(cfg.docs).forEach(n=>{const ds=byd[n].sort((a,b)=>a-b);const D=cfg.docs[n];const pr=[];
+    if(!cfg.capN&&ds.length!==D.quota)pr.push('duties '+ds.length+'/'+D.quota);
+    const sc=ds.filter(x=>S.has(x)).length,uc=ds.filter(x=>U.has(x)).length;
+    if(D.W==='both'&&sc<1&&uc<2)pr.push('needs Sat');
+    if((D.W==='both'||D.W==='sun_only')&&uc<1)pr.push('needs Sun');
+    if(D.W==='2sun'&&uc!==2)pr.push('needs 2 Sun');
+    if(D.W==='2sun1sat'&&(uc<2||sc<1))pr.push('needs 2 Sun + 1 Sat');
+    if(D.W==='2sat1sun'&&(sc<2||uc<1))pr.push('needs 2 Sat + 1 Sun');
+    if(D.W==='2sat'&&sc!==2)pr.push('needs 2 Sat');
+    for(let i=0;i<ds.length-1;i++)if(ds[i+1]-ds[i]<D.gap){pr.push('gap '+ds[i]+'->'+ds[i+1]);issues.days.add(ds[i+1]);}
+    ds.forEach(x=>{if((D.unavail||[]).indexOf(x)>=0){pr.push('off '+x);issues.days.add(x);}});
+    if(pr.length){issues.docs[n]=pr;issues.list.push(n+': '+pr.join(', '));}
+  });
+  days.forEach(d=>{if(cfg.weekendOnly&&!S.has(d)&&!U.has(d))return;const lo=(cfg.slotMinOverride&&cfg.slotMinOverride[d]!==undefined)?cfg.slotMinOverride[d]:cfg.slots[new Date(cfg.year,cfg.month-1,d).getDay()][0];
+    if(roster[d].length<lo){issues.days.add(d);issues.list.push('Day '+d+' has '+roster[d].length+' (min '+lo+')');}
+    if(cfg.topN>0)for(let s=0;s<Math.min(cfg.topN,roster[d].length);s++)if(!cfg.docs[roster[d][s]].top3)issues.days.add(d);
+    if(!U.has(d))for(const b in (cfg.batchMin||{})){const cnt=roster[d].filter(n=>cfg.docs[n].batch===b).length;if(cnt<cfg.batchMin[b]){issues.days.add(d);issues.list.push('Day '+d+': batch '+b+' '+cnt+'/'+cfg.batchMin[b]);}}
+  });
+  return issues;
+}
+function maxWithGap(sorted,g){let cnt=0,last=-99;for(const d of sorted){if(d-last>=g){cnt++;last=d;}}return cnt;}
+function diagnoseDocs(cfg){
+  const Y=cfg.year,M=cfg.month,nd=new Date(Y,M,0).getDate();const days=[];for(let d=1;d<=nd;d++)days.push(d);
+  const wd=d=>new Date(Y,M-1,d).getDay();
+  const sats=new Set(days.filter(d=>wd(d)===6));const sunh=new Set(days.filter(d=>wd(d)===0).concat(cfg.holidays||[]));(cfg.holidays||[]).forEach(hd=>sats.delete(hd));
+  const H='Couldn\u2019t fit the roster. ';
+  for(const n of Object.keys(cfg.docs)){const D=cfg.docs[n];const un=new Set(D.unavail||[]);
+    const allowed=days.filter(d=>{if(un.has(d))return false;const W=D.W;if(sats.has(d)&&(W==='sun_only'||W==='none'||W==='2sun'))return false;if(sunh.has(d)&&(W==='sat_only'||W==='none'||W==='2sat'))return false;return true;});
+    const g=D.gap||3;const cap=maxWithGap(allowed,g);
+    if(!cfg.capN&&cap<D.quota)return H+n+' is set to '+D.quota+' duties but can only fit '+cap+' (has '+allowed.length+' available days and a '+(g===3?'2-day':g===2?'1-day':'no')+' gap). Fix: lower '+n+'\u2019s duties to '+cap+', loosen their min gap, or clear some off-days.';
+    const sa=allowed.filter(d=>sats.has(d)).length,su=allowed.filter(d=>sunh.has(d)).length;
+    if((D.W==='both'||D.W==='sat_only')&&sa<1)return H+n+' must do a Saturday but every Saturday is an off-day for them. Fix: free a Saturday for '+n+' or change their weekend to \u201cSunday only\u201d.';
+    if((D.W==='both'||D.W==='sun_only')&&su<1)return H+n+' must do a Sunday/holiday but every one is an off-day for them. Fix: free a Sunday for '+n+' or change their weekend rule.';
+    if(D.W==='2sat'&&sa<2)return H+n+' is set to 2 Saturdays but only '+sa+' are available. Fix: change '+n+'\u2019s weekend option.';
+    if(D.W==='2sun'&&su<2)return H+n+' is set to 2 Sun/Hol but only '+su+' are available. Fix: change '+n+'\u2019s weekend option.';
+    if(D.W==='2sun1sat'&&su<2)return H+n+' needs 2 Sun/Hol + 1 Sat but only '+su+' Sun/Hol available. Fix: change the weekend option or free a Sunday.';
+    if(D.W==='2sat1sun'&&sa<2)return H+n+' needs 2 Sat + 1 Sun/Hol but only '+sa+' Saturdays available. Fix: change the weekend option.';
+  }
+  return null;
+}
+function buildElastic(cfg){
+  const Y=cfg.year,M=cfg.month,nd=new Date(Y,M,0).getDate();const days=[];for(let d=1;d<=nd;d++)days.push(d);
+  const wd={};for(const d of days)wd[d]=new Date(Y,M-1,d).getDay();
+  const sats=new Set(days.filter(d=>wd[d]===6));const sunh=new Set(days.filter(d=>wd[d]===0).concat(cfg.holidays||[]));(cfg.holidays||[]).forEach(hd=>sats.delete(hd));
+  const names=Object.keys(cfg.docs);const idx={};names.forEach((n,i)=>idx[n]=i);
+  const _holS=new Set(cfg.holidays||[]);const smin={},smax={};for(const d of days){const sl=cfg.slots[_holS.has(d)?0:wd[d]];smin[d]=sl[0];smax[d]=sl[1];}
+  for(const dd in (cfg.slotMinOverride||{}))smin[+dd]=cfg.slotMinOverride[dd];
+  if(cfg.weekendOnly)for(const d of days){if(!sats.has(d)&&!sunh.has(d)){smin[d]=0;smax[d]=0;}}
+  const wf=(W,d)=>{if(sats.has(d)&&(W==='sun_only'||W==='none'||W==='2sun'))return true;if(sunh.has(d)&&(W==='sat_only'||W==='none'||W==='2sat'))return true;return false;};
+  const allowed={};for(const n of names){const D=cfg.docs[n];const un=new Set(D.unavail||[]);allowed[n]=days.filter(d=>!un.has(d)&&!wf(D.W,d));}
+  const V=(n,d)=>'x_'+idx[n]+'_'+d;const slackDesc={};const vars=[];for(const n of names)for(const d of allowed[n])vars.push(V(n,d));
+  const eCapHi=n=>{const sr=cfg.docs[n].srange;return sr?Math.max(sr[0],sr[1]):(cfg.docs[n].band||9);};const eMaxCap=Math.max(1,...names.map(eCapHi));
+  const L=['Minimize'];const obj=[];const S=(nm,desc,w)=>{obj.push((w||1)+' '+nm);slackDesc[nm]=desc;return nm;};
+  L.push('Subject To');let c=0;const cons=[];
+  for(const n of names){const D=cfg.docs[n];cons.push(' q'+(c++)+': '+allowed[n].map(d=>V(n,d)).join(' + ')+' + '+S('qu_'+idx[n],n+' could not get all their duties (too many doctors for the days — assign some to PICU/NICU/exemption)',2)+' = '+D.quota);
+    const SA=allowed[n].filter(d=>sats.has(d)),SU=allowed[n].filter(d=>sunh.has(d));
+    if((D.W==='both'||D.W==='sat_only')&&SA.length)cons.push(' ws'+(c++)+': '+SA.map(d=>V(n,d)).join(' + ')+' + '+S('us_'+idx[n],n+' cannot get a required Saturday',100)+' >= 1');
+    if((D.W==='both'||D.W==='sun_only')&&SU.length)cons.push(' wu'+(c++)+': '+SU.map(d=>V(n,d)).join(' + ')+' + '+S('uu_'+idx[n],n+' cannot get a required Sunday/holiday',100)+' >= 1');
+    if(D.W==='2sun1sat'){if(SU.length)cons.push(' e2su'+(c++)+': '+SU.map(d=>V(n,d)).join(' + ')+' + '+S('uu_'+idx[n],n+' cannot get 2 Sun/Hol',100)+' >= 2');if(SA.length)cons.push(' e2sa'+(c++)+': '+SA.map(d=>V(n,d)).join(' + ')+' + '+S('us_'+idx[n],n+' cannot get the Saturday',100)+' >= 1');}
+    if(D.W==='2sat1sun'){if(SA.length)cons.push(' e3sa'+(c++)+': '+SA.map(d=>V(n,d)).join(' + ')+' + '+S('us_'+idx[n],n+' cannot get 2 Saturdays',100)+' >= 2');if(SU.length)cons.push(' e3su'+(c++)+': '+SU.map(d=>V(n,d)).join(' + ')+' + '+S('uu_'+idx[n],n+' cannot get the Sunday/holiday',100)+' >= 1');}
+    if(D.W==='2sun'&&SU.length)cons.push(' w2'+(c++)+': '+SU.map(d=>V(n,d)).join(' + ')+' + '+S('uu_'+idx[n],n+' cannot get 2 Sun/Hol',100)+' >= 2');
+    if(D.W==='2sat'&&SA.length)cons.push(' w3'+(c++)+': '+SA.map(d=>V(n,d)).join(' + ')+' + '+S('us_'+idx[n],n+' cannot get 2 Saturdays',100)+' >= 2');
+    const g=D.gap||3;for(const d of allowed[n])for(let k=1;k<g;k++)if(allowed[n].indexOf(d+k)>=0)cons.push(' g'+(c++)+': '+V(n,d)+' + '+V(n,d+k)+' <= 1');
+  }
+  for(const d of days){const on=names.filter(n=>allowed[n].indexOf(d)>=0);if(!on.length){if(smin[d]>0)slackDesc['__day'+d]='no doctor is available on day '+d;continue;}
+    cons.push(' dl'+(c++)+': '+on.map(n=>V(n,d)).join(' + ')+' + '+S('dm_'+d,'day '+d,1)+' >= '+smin[d]);
+    cons.push(' dx'+(c++)+': '+on.map(n=>V(n,d)).join(' + ')+' <= '+smax[d]);
+    if(cfg.topN>0){const top=on.filter(n=>cfg.docs[n].top3);const need=Math.min(cfg.topN,smin[d]);if(need>0)cons.push(' tp'+(c++)+': '+(top.length?top.map(n=>V(n,d)).join(' + '):'0')+' + '+S('tp_'+d,'the top-3 slots on day '+d+' (not enough senior batches)',5)+' >= '+need);}
+    for(const b in (cfg.batchMin||{})){if(sunh.has(d))continue;const eb=on.filter(n=>cfg.docs[n].batch===b);cons.push(' bm'+(c++)+': '+(eb.length?eb.map(n=>V(n,d)).join(' + '):'0')+' + '+S('bm_'+b+'_'+d,'batch '+b+' minimum on day '+d,3)+' >= '+cfg.batchMin[b]);}
+    {const seen={};on.forEach(n=>seen[eCapHi(n)]=1);Object.keys(seen).map(Number).forEach(cl=>{if(cl>=eMaxCap)return;const le=on.filter(n=>eCapHi(n)<=cl);if(le.length>cl)cons.push(' ec'+cl+'_'+(c++)+': '+le.map(n=>V(n,d)).join(' + ')+' - '+S('cap'+cl+'_'+d,'the slot floors on day '+d+' (not enough junior doctors to fill the lower calls — lower a batch max/day, add juniors, or reduce that day max)',8)+' <= '+cl);});}
+  }
+  L[0]='Minimize';L.splice(1,0,' obj: '+(obj.join(' + ')||'0'));
+  for(const cc of cons)L.push(cc);
+  L.push('Binary');L.push(' '+vars.join(' '));L.push('End');
+  return {lp:L.join('\n'),slackDesc,V,names,days,allowed,sats:[...sats],sunh:[...sunh]};
+}
+function diagnose(cfg,highs){
+  const d1=diagnoseDocs(cfg);if(d1)return d1;
+  const d0=diagnoseDaps(cfg);if(d0)return d0;
+  try{const af=autoFix(cfg,highs);if(af)return af;}catch(e){}
+  try{const e=buildElastic(cfg);const sol=highs.solve(e.lp,{});
+    if(sol.Status==='Optimal'){
+      const hit={};for(const nm in e.slackDesc){const col=sol.Columns[nm];if(col&&col.Primal>0.5)hit[nm]=e.slackDesc[nm];}
+      const descs=Object.values(hit);
+      if(descs.length){
+        const H='Couldn\u2019t fit the roster. ';
+        const doc=descs.filter(x=>x.indexOf('cannot')>=0);
+        const bm=descs.filter(x=>x.indexOf('batch ')===0);
+        const tp=descs.filter(x=>x.indexOf('top-3')>=0);
+        const dm=descs.filter(x=>x.indexOf('day ')===0&&x.indexOf('not enough')<0);
+        if(doc.length)return H+doc.slice(0,3).join('; ')+'. Fix: change those weekend rules or free up those days.';
+        if(bm.length)return H+bm.length+' day(s) can\u2019t meet a batch minimum ('+bm.slice(0,2).join('; ')+'\u2026). Fix: lower that batch\u2019s min/day in section 2, or add people to it.';
+        if(tp.length)return H+tp.length+' day(s) don\u2019t have enough senior cover for the top 3 slots. Fix: set one more batch\u2019s slots to \u201c3-4\u201d in section 2 so it can sit in the top 3.';
+        if(dm.length)return H+'these day(s) are short of people: '+dm.map(x=>x.replace('day ','')).slice(0,6).join(', ')+'. Fix: lower those days\u2019 min in section 1, or free up some off-days.';
+        return H+descs.slice(0,3).join('; ')+'.';
+      }
+    }
+  }catch(e){}
+  return feasHint(cfg);
+}
+function diagnoseDaps(cfg){
+  const daps=cfg.daps||[];if(!daps.length)return null;
+  const Y=cfg.year,M=cfg.month,nd=new Date(Y,M,0).getDate();const days=[];for(let d=1;d<=nd;d++)days.push(d);
+  const wd=d=>new Date(Y,M-1,d).getDay();
+  const sats=new Set(days.filter(d=>wd(d)===6));const sunh=new Set(days.filter(d=>wd(d)===0).concat(cfg.holidays||[]));(cfg.holidays||[]).forEach(hd=>sats.delete(hd));
+  const elig=(p,d)=>{if(p.days.indexOf(wd(d))<0)return false;if((p.unavail||[]).indexOf(d)>=0)return false;if(p.odd&&!p.even&&d%2===0)return false;if(p.even&&!p.odd&&d%2===1)return false;if(p.sat==='no'&&sats.has(d))return false;if(p.sun==='no'&&sunh.has(d))return false;return true;};
+  const H='Couldn\u2019t fit the roster. ';
+  const sunDays=[...sunh].filter(d=>daps.some(p=>elig(p,d)));
+  let sunCap=0;daps.forEach(p=>{const e=[...sunh].filter(d=>elig(p,d));if(!e.length)return;sunCap+=(p.sun==='one')?1:e.length;});
+  if(sunDays.length>sunCap)return H+'the duty assistants (DAP, section 3) can\u2019t cover Sundays/holidays: there are '+sunDays.length+' Sunday/holiday day(s) but the assistants who can do Sundays only cover '+sunCap+' (those set to \u201c\u22641 Sun\u201d do just one). Fix: set another DAP\u2019s \u201cSun\u201d to \u201c\u22641 Sun\u201d or \u201cany\u201d, or remove the holiday.';
+  const satDays=[...sats].filter(d=>daps.some(p=>elig(p,d)));
+  let satCap=0;daps.forEach(p=>{const e=[...sats].filter(d=>elig(p,d));if(!e.length)return;satCap+=(p.sat==='one')?1:e.length;});
+  if(satDays.length>satCap)return H+'the duty assistants (DAP, section 3) can\u2019t cover Saturdays: there are '+satDays.length+' Saturday(s) but the assistants who can do Saturdays only cover '+satCap+'. Fix: set another DAP\u2019s \u201cSat\u201d to \u201c\u22641 Sat\u201d or \u201cany\u201d.';
+  return null;
+}
+function autoFix(cfg,highs){
+  const wdn={0:'Sunday',1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday',6:'Saturday'};
+  const nd=new Date(cfg.year,cfg.month,0).getDate();const wset=new Set();for(let d=1;d<=nd;d++)wset.add(new Date(cfg.year,cfg.month-1,d).getDay());
+  const cand=[];
+  if((cfg.holidays||[]).length)cand.push(['remove the govt holiday '+cfg.holidays.join(',')+' (section 1)',c=>{c.holidays=[];}]);
+  wset.forEach(wi=>{if(cfg.slots[wi][0]>0)cand.push(['set the '+wdn[wi]+' minimum to '+(cfg.slots[wi][0]-1)+' (section 1, Slots per weekday)',c=>{c.slots[wi]=[c.slots[wi][0]-1,c.slots[wi][1]];}]);});
+  for(const b in (cfg.batchMin||{}))cand.push(['lower batch '+b+'\u2019s min/day to '+(cfg.batchMin[b]-1)+' (section 2)',c=>{c.batchMin=Object.assign({},c.batchMin);if(c.batchMin[b]-1<=0)delete c.batchMin[b];else c.batchMin[b]=c.batchMin[b]-1;}]);
+  const noSunBatches={};Object.values(cfg.docs).forEach(x=>{if(x.W==='none'||x.W==='sat_only')noSunBatches[x.batch]=1;});
+  Object.keys(noSunBatches).forEach(function(b){cand.push(['let batch '+b+' do Sundays too (remove its \u201cno Sundays / Saturday-only\u201d rule)',function(c){Object.values(c.docs).forEach(function(x){if(x.batch===b)x.W='both';});}]);});
+  wset.forEach(wi=>cand.push(['raise the '+wdn[wi]+' maximum to '+(cfg.slots[wi][1]+1)+' (section 1)',c=>{c.slots[wi]=[c.slots[wi][0],c.slots[wi][1]+1];}]));
+  const fixes=[];
+  for(const [desc,mut] of cand){
+    let c2;try{c2=JSON.parse(JSON.stringify(cfg));}catch(e){continue;}
+    c2.daps=[];mut(c2);
+    try{if(highs.solve(buildLP(c2,1).lp,{}).Status==='Optimal')fixes.push(desc);}catch(e){}
+    if(fixes.length>=3)break;
+  }
+  if(fixes.length)return 'Couldn\u2019t fit the roster this month. Any ONE of these will fix it \u2014 pick the one that suits you:\n\u2022 '+fixes.join('\n\u2022 ');
+  return null;
+}
+function feasHint(cfg){
+  const Y=cfg.year,M=cfg.month,nd=new Date(Y,M,0).getDate();const days=[];for(let d=1;d<=nd;d++)days.push(d);
+  const wd=d=>new Date(Y,M-1,d).getDay();
+  const uSun=[...new Set(days.filter(d=>wd(d)===0).concat(cfg.holidays||[]))];
+  const satDays=days.filter(d=>wd(d)===6);
+  const smin=d=>(cfg.slotMinOverride&&cfg.slotMinOverride[d]!==undefined)?cfg.slotMinOverride[d]:cfg.slots[wd(d)][0];
+  const smax=d=>cfg.slots[wd(d)][1];
+  const docs=Object.values(cfg.docs);const total=docs.reduce((a,x)=>a+x.quota,0);
+  let mn=0,mx=0;days.forEach(d=>{mn+=smin(d);mx+=smax(d);});
+  const H='Couldn’t fit the roster. ';
+  if(total>mx)return H+'You have '+total+' duties but only '+mx+' seats this month ('+(total-mx)+' too many). Most likely you have not moved anyone to PICU/NICU/exemption yet — do that first (each doctor there removes their duties from the pool). Otherwise lower a batch’s “Duties/month”, or raise the daily “max” in section 1.';
+  if(total<mn)return H+'There are '+total+' duties but the day minimums need '+mn+' ('+(mn-total)+' short). Fix: raise a batch’s “Duties/month”, OR lower the “min” on some weekdays in section 1.';
+  const sunEligMax=docs.reduce((a,x)=>a+(['both','sun_only','flex','2sun'].indexOf(x.W)>=0?2:0),0);
+  const sunFloor=uSun.reduce((a,d)=>a+smin(d),0);
+  const sunNeed=docs.reduce((a,x)=>a+(x.W==='2sun'?2:((x.W==='both'||x.W==='sun_only')?1:0)),0);
+  const sunCap=uSun.reduce((a,d)=>a+smax(d),0);
+  if(uSun.length&&sunFloor>sunEligMax)return H+'The '+uSun.length+' Sunday/holiday day(s) need at least '+sunFloor+' people, but only '+sunEligMax+' Sunday duties are possible with these people. Fix: in section 1 set the Sunday “min” to '+Math.max(1,Math.floor(sunEligMax/uSun.length))+' or lower, remove a holiday, or set fewer people to Sunday-only.';
+  if(uSun.length&&sunNeed>sunCap)return H+sunNeed+' people must do a Sunday/holiday but there are only '+sunCap+' Sunday seats. Fix: raise the Sunday “max” in section 1, add a govt holiday, or switch some Sunday people to “Saturday only”.';
+  const satEligMax=docs.reduce((a,x)=>a+(['both','sat_only','flex','2sat'].indexOf(x.W)>=0?2:0),0);
+  const satFloor=satDays.reduce((a,d)=>a+smin(d),0);
+  if(satDays.length&&satFloor>satEligMax)return H+'Saturdays need at least '+satFloor+' people but only '+satEligMax+' Saturday duties are possible. Fix: lower the Saturday “min” in section 1, or set more people to do Saturdays.';
+  const topDuty=docs.filter(x=>x.top3).reduce((a,x)=>a+x.quota,0);let topSeats=0;days.forEach(d=>topSeats+=Math.min(cfg.topN,smin(d)));
+  if(topDuty<topSeats)return H+'Not enough senior cover for the top 3 slots: batches allowed in the top 3 have '+topDuty+' duties but the top slots need about '+topSeats+'. Fix: in section 2 set one more batch’s “slots” to “3-4” so it can sit in the top 3 (e.g. move D up).';
+  for(const b in (cfg.batchMin||{})){const m2=cfg.batchMin[b];const nonSun=days.length-uSun.length;const need=m2*nonSun;const have=docs.filter(x=>x.batch===b).reduce((a,x)=>a+x.quota,0);
+    if(have<need)return H+'Batch '+b+' needs '+m2+' people every day ('+need+' duties) but batch '+b+' only has '+have+' duties. Fix: in section 2 lower batch '+b+'’s “min/day”, or add people/duties to batch '+b+'.';}
+  return H+'The rules are slightly over-tight — usually the Sunday “min” or a batch “min/day”. Fix: in section 1 drop the Sunday min by 1, or in section 2 drop a batch’s min/day by 1, then Generate again.';
+}
+
+function hungarian(cost){
+  const n=cost.length;if(n===0)return[];
+  const INF=1e15;const u=new Array(n+1).fill(0),v=new Array(n+1).fill(0),p=new Array(n+1).fill(0),way=new Array(n+1).fill(0);
+  for(let i=1;i<=n;i++){
+    p[0]=i;let j0=0;const minv=new Array(n+1).fill(INF);const used=new Array(n+1).fill(false);
+    do{used[j0]=true;const i0=p[j0];let delta=INF,j1=-1;
+      for(let j=1;j<=n;j++)if(!used[j]){const cur=cost[i0-1][j-1]-u[i0]-v[j];if(cur<minv[j]){minv[j]=cur;way[j]=j0;}if(minv[j]<delta){delta=minv[j];j1=j;}}
+      for(let j=0;j<=n;j++){if(used[j]){u[p[j]]+=delta;v[j]-=delta;}else{minv[j]-=delta;}}
+      j0=j1;
+    }while(p[j0]!==0);
+    do{const j1=way[j0];p[j0]=p[j1];j0=j1;}while(j0);
+  }
+  const ans=new Array(n).fill(0);
+  for(let j=1;j<=n;j++)if(p[j]>0)ans[p[j]-1]=j-1;
+  return ans;
+}
+function slotHi(cfg,n){const D=cfg.docs[n]||{};const sr=D.srange;if(sr)return Math.max(sr[0],sr[1]);return D.band||99;}
+function assignPositions(cfg,r){
+  const cnt={};Object.keys(cfg.docs).forEach(n=>cnt[n]={});
+  const over={};
+  const info=n=>{const D=cfg.docs[n]||{};return {hi:slotHi(cfg,n),band:D.band||99,rank:D.rank||99};};
+  const pos={};
+  r.days.forEach(d=>{
+    const people=(r.roster[d]||[]).slice();const k=people.length;pos[d]=[];
+    if(!k)return;
+    // earliest-deadline-first: fill by cap (hi) so nobody drops below their slot unless forced; ties by seniority
+    people.sort((a,b)=>{const A=info(a),B=info(b);return A.hi-B.hi||A.band-B.band||A.rank-B.rank||(a<b?-1:1);});
+    const out=[];let i=0;
+    while(i<people.length){
+      const A=info(people[i]);let j=i;
+      while(j<people.length){const B=info(people[j]);if(B.hi===A.hi&&B.band===A.band&&B.rank===A.rank)j++;else break;}
+      const grp=people.slice(i,j);const positions=[];for(let p=i+1;p<=j;p++)positions.push(p);
+      positions.forEach(p=>{grp.sort((x,y)=>((cnt[x][p]||0)-(cnt[y][p]||0))||(x<y?-1:1));const chosen=grp.shift();const ov=p>slotHi(cfg,chosen);out.push({n:chosen,p:p,over:ov});cnt[chosen][p]=(cnt[chosen][p]||0)+1;if(ov)over[chosen]=(over[chosen]||0)+1;});
+      i=j;
+    }
+    pos[d]=out.sort((a,b)=>a.p-b.p);
+  });
+  r.pos=pos;r.slotcount=cnt;r.overflow=over;
+}
+function buildDapLP(cfg){
+  const Y=cfg.year,M=cfg.month,nd=new Date(Y,M,0).getDate();const days=[];for(let d=1;d<=nd;d++)days.push(d);
+  const wd={};for(const d of days)wd[d]=new Date(Y,M-1,d).getDay();
+  const sats=new Set(days.filter(d=>wd[d]===6));const sunh=new Set(days.filter(d=>wd[d]===0).concat(cfg.holidays||[]));(cfg.holidays||[]).forEach(hd=>sats.delete(hd));
+  const daps=cfg.daps||[];
+  const elig=daps.map(p=>{const st=new Set();for(const d of days){if(p.days.indexOf(wd[d])<0)continue;if((p.unavail||[]).indexOf(d)>=0)continue;if(p.odd&&!p.even&&d%2===0)continue;if(p.even&&!p.odd&&d%2===1)continue;if(p.sat==='no'&&sats.has(d))continue;if(p.sun==='no'&&sunh.has(d))continue;st.add(d);}(p.pref||[]).forEach(d=>{if(d>=1&&d<=nd&&(p.unavail||[]).indexOf(d)<0)st.add(d);});return st;});
+  const Yv=(pi,d)=>'y_'+pi+'_'+d;const L=['Minimize'];const obj=[];
+  daps.forEach((p,pi)=>{for(const d of days)if(elig[pi].has(d))obj.push('-100 '+Yv(pi,d));});
+  daps.forEach((p,pi)=>{(p.pref||[]).forEach(d=>{if(elig[pi].has(d))obj.push('-400 '+Yv(pi,d));});});
+  daps.forEach((p,pi)=>{if(p.target!=null&&elig[pi].size)obj.push('25 o_'+pi+' + 25 u_'+pi);});
+  L.push(' obj: '+(obj.join(' + ')||'0'));L.push('Subject To');let c=0;
+  for(const d of days){const el=[];daps.forEach((p,pi)=>{if(elig[pi].has(d))el.push(pi);});if(el.length)L.push(' q'+(c++)+': '+el.map(pi=>Yv(pi,d)).join(' + ')+' <= 1');}
+  daps.forEach((p,pi)=>{const gp=(p.gap&&+p.gap)||4;const dd=days.filter(d=>elig[pi].has(d));for(const d of dd)for(let k=1;k<gp;k++){if(elig[pi].has(d+k))L.push(' g'+(c++)+': '+Yv(pi,d)+' + '+Yv(pi,d+k)+' <= 1');}});
+  daps.forEach((p,pi)=>{const vs=days.filter(d=>elig[pi].has(d)).map(d=>Yv(pi,d));if(!vs.length)return;if(p.sat==='one'){const sv=days.filter(d=>elig[pi].has(d)&&sats.has(d)).map(d=>Yv(pi,d));if(sv.length)L.push(' s'+(c++)+': '+sv.join(' + ')+' <= 1');}if(p.sun==='one'){const sv=days.filter(d=>elig[pi].has(d)&&sunh.has(d)).map(d=>Yv(pi,d));if(sv.length)L.push(' u'+(c++)+': '+sv.join(' + ')+' <= 1');}if(p.target!=null)L.push(' t'+(c++)+': '+vs.join(' + ')+' - o_'+pi+' + u_'+pi+' = '+p.target);});
+  const bins=[];daps.forEach((p,pi)=>{for(const d of days)if(elig[pi].has(d))bins.push(Yv(pi,d));});
+  if(!bins.length)return null;
+  L.push('Binary');L.push(' '+bins.join(' '));L.push('End');
+  return {lp:L.join('\n'),Yv,daps,elig,days};
+}
+function fillDaps(cfg,r,highs){try{const dl=buildDapLP(cfg);if(!dl)return;const ds=highs.solve(dl.lp,{});if(ds.Status!=='Optimal')return;r.dap={};dl.days.forEach(d=>{r.dap[d]='';dl.daps.forEach((p,pi)=>{if(dl.elig[pi].has(d)){const cc=ds.Columns[dl.Yv(pi,d)];if(cc&&cc.Primal>0.5)r.dap[d]=p.n;}});});}catch(e){}}
+let LAST=null;
+let EDIT=false;
+const bandSort=cfg=>(a,b)=>(cfg.docs[a].band-cfg.docs[b].band)||(cfg.docs[a].rank-cfg.docs[b].rank)||(a<b?-1:1);
+async function generate(){
+  const cfg=buildCfg();
+  const _T=new Set((ST.genSlotsSel||[]).map(Number));
+  if(_T.size){cfg.capN=true;cfg.topN=0;cfg.batchMin={};Object.keys(cfg.docs).forEach(n=>{const D=cfg.docs[n];const sr=D.srange||[D.band||9,D.band||9];let hit=false;for(let p=Math.min(sr[0],sr[1]);p<=Math.max(sr[0],sr[1]);p++)if(_T.has(p)){hit=true;break;}if(!hit)delete cfg.docs[n];});const _cap=_T.size;for(let i=0;i<7;i++)cfg.slots[i]=[Math.min(cfg.slots[i][0],_cap),_cap];}
+  if(ST.genWeekendOnly){cfg.weekendOnly=true;cfg.capN=true;}
+  if(ST.genDap===false)cfg.daps=[];
+  if(Object.keys(cfg.docs).length===0){showMsg('warn','Add some doctors first.');return;}
+  showMsg('good','Solving… (first run loads the solver, ~2s)');
+  let highs;try{highs=await getHighs();}catch(e){showMsg('warn','Could not load the solver engine. Check your internet and reload.');return;}
+  setTimeout(()=>{
+    let m,sol;try{m=buildLP(cfg,(Math.random()*1e9)|0);sol=highs.solve(m.lp,{});}catch(e){showMsg('warn','Solver error: '+e.message);return;}
+    if(!sol||sol.Status!=='Optimal'){
+      let e,esol;try{e=buildElastic(cfg);esol=highs.solve(e.lp,{});}catch(err){esol=null;}
+      if(!esol||esol.Status!=='Optimal'){buildSlotCalc();showMsg('warn',diagnose(cfg,highs)+' \u2014 see the Day-type load grid in the Slot availability panel to spot which column is red.');return;}
+      const roster={};e.days.forEach(d=>roster[d]=[]);
+      for(const n of e.names)for(const d of e.allowed[n]){const col=esol.Columns[e.V(n,d)];if(col&&col.Primal>0.5)roster[d].push(n);}
+      e.days.forEach(d=>roster[d].sort(bandSort(cfg)));
+      const r={roster,days:e.days,sats:e.sats,sunh:e.sunh,extras:[],dap:{}};assignPositions(cfg,r);fillDaps(cfg,r,highs);
+      const issues=verify(r,cfg);LAST={cfg,r,issues};render(cfg,r,issues);
+      buildSlotCalc();const fx=diagnose(cfg,highs).replace(/\n/g,' ');
+      let msg='\u26a0 Best-effort roster shown \u2014 couldn\u2019t satisfy every rule (DAPs still filled). ';
+      if(issues.list.length)msg+=issues.list.length+' unmet item(s) in red: '+issues.list.slice(0,10).join('  \u2022  ')+(issues.list.length>10?'  \u2022 …+'+(issues.list.length-10):'')+'. ';
+      msg+='To make it fully valid: '+fx;
+      showMsg('warn',msg);return;
+    }
+    const roster={};m.days.forEach(d=>roster[d]=[]);
+    for(const n of m.names)for(const d of m.allowed[n]){const col=sol.Columns[m.V(n,d)];if(col&&col.Primal>0.5)roster[d].push(n);}
+    m.days.forEach(d=>roster[d].sort(bandSort(cfg)));
+    const extras=(m.extraPeople||[]).filter(n=>{const col=sol.Columns[m.E(n)];const c2=sol.Columns[m.E2(n)];return (col&&col.Primal>0.5)||(c2&&c2.Primal>0.5);});
+    const dap={};m.days.forEach(d=>{dap[d]='';(m.daps||[]).forEach((p,pi)=>{if(m.dapElig[pi].has(d)){const col=sol.Columns[m.Yv(pi,d)];if(col&&col.Primal>0.5)dap[d]=p.n;}});});
+    const r={roster,days:m.days,sats:m.sats,sunh:m.sunh,extras,dap};
+    assignPositions(cfg,r);
+    const issues=verify(r,cfg);LAST={cfg,r,issues};render(cfg,r,issues);
+    if(ST.autoCarry&&extras.length){extras.forEach(n=>{ST.carry[n]=(ST.carry[n]||0)+1;});persist();buildCarry();}
+    let msg=issues.list.length===0?'Roster generated — all rules satisfied.':issues.list.length+' item(s) flagged (red): '+issues.list.slice(0,10).join('  •  ')+(issues.list.length>10?'  • …+'+(issues.list.length-10)+' more':'');
+    if(extras.length)msg+=' Short on weekend cover, so an extra weekend duty (2nd Sunday) went to: '+extras.join(', ')+'. Add them to carry-over so next month favours others.';
+    const _ov=Object.keys(r.overflow||{});if(_ov.length){let _ovd=0;Object.values(r.overflow).forEach(v=>_ovd+=v);msg+=' '+_ovd+' duty-slot(s) fell to seniors/mids because juniors ran out on busy days (red in Slots). To reduce: move a couple more mid-batch doctors (C/D/E) to PICU/NICU, drop the daily max by 1, or add junior doctors.';}
+    showMsg((issues.list.length===0&&!_ov.length)?'good':'warn',msg);
+  },30);
+}
+function showMsg(kind,txt){$('#msg').innerHTML='<div class="msg '+(kind==='good'?'good':'warn')+'">'+txt+'</div>';}
+function render(cfg,r,issues){
+  $('#resultCard').classList.remove('hide');$('#resultTitle').textContent='Roster — '+MONTHS[cfg.month-1]+' '+cfg.year;
+  const S=new Set(r.sats),U=new Set(r.sunh);const nd=new Date(cfg.year,cfg.month,0).getDate();const first=new Date(cfg.year,cfg.month-1,1).getDay();
+  let html='';if(cfg.notes)html+='<div class="msg good" style="margin-bottom:10px"><b>Notes:</b> '+cfg.notes.replace(/</g,'&lt;')+'</div>';
+  if(cfg.icu&&((cfg.icu.picu&&cfg.icu.picu.length)||(cfg.icu.nicu&&cfg.icu.nicu.length)||(cfg.icu.exempt&&cfg.icu.exempt.length))){const _p=[];if(cfg.icu.picu&&cfg.icu.picu.length)_p.push('<b>PICU:</b> '+cfg.icu.picu.join(', '));if(cfg.icu.nicu&&cfg.icu.nicu.length)_p.push('<b>NICU:</b> '+cfg.icu.nicu.join(', '));if(cfg.icu.exempt&&cfg.icu.exempt.length)_p.push('<b>Exemptions:</b> '+cfg.icu.exempt.join(', '));html+='<div style="margin-bottom:8px;padding:6px 10px;border:1px solid #bcd7f2;background:#eef6ff;border-radius:6px;font-size:12px;color:#1f4e79">'+_p.join(' &nbsp;&nbsp;|&nbsp;&nbsp; ')+'</div>';}
+  html+='<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px"><div><div style="font-weight:bold;font-size:15px;color:#1f4e79">KANCHI KAMAKOTI CHILDS TRUST HOSPITAL</div><div style="font-weight:bold">DOCTORS DUTY ROSTER &mdash; '+MONTHS[cfg.month-1].toUpperCase()+' '+cfg.year+'</div></div><div></div></div>';
+  html+='<table class="cal"><thead><tr>'+DOW.map(d=>'<th>'+d+'</th>').join('')+'</tr></thead><tbody><tr>';
+  for(let i=0;i<first;i++)html+='<td class="muted"></td>';let col=first;
+  for(let d=1;d<=nd;d++){if(col===7){html+='</tr><tr>';col=0;}
+    const cls=U.has(d)?'sun':(S.has(d)?'sat':'');const conf=issues.days.has(d)?' conflict':'';const tag='';
+    html+='<td class="'+cls+conf+'" data-day="'+d+'"><div class="dhead"><div class="dn">'+d+tag+'</div>'+(((r.dap&&r.dap[d])||EDIT)?'<div class="dapname"'+(EDIT?' contenteditable="true" data-dap="'+d+'"':'')+'>DAP- '+((r.dap&&r.dap[d])||'')+'</div>':'')+'</div>';
+    const _lst=(r.pos&&r.pos[d])?r.pos[d].map(o=>o.n):(r.roster[d]||[]);
+    _lst.forEach((n)=>{const bad=issues.docs[n]?' style="color:#c0392b;font-weight:bold"':'';html+='<div class="slot" data-name="'+n+'"'+bad+'>'+n+(EDIT?' <span class="delslot" data-day="'+d+'" data-name="'+n+'" style="color:#c0392b;cursor:pointer;font-weight:bold">&times;</span>':'')+'</div>';});
+    if(EDIT){html+='<div class="addslot"><select class="addsel" data-day="'+d+'" style="font-size:10px;width:100%"><option value="">+ add</option>'+Object.keys(cfg.docs).sort((a,b)=>(cfg.docs[a].rank-cfg.docs[b].rank)||(a<b?-1:1)).map(nm=>'<option value="'+nm+'">'+nm+'</option>').join('')+'</select></div>';}
+    html+='</td>';col++;}
+  while(col<7&&col!==0){html+='<td class="muted"></td>';col++;}
+  html+='</tr></tbody></table>';
+  html+='<div class="sigblock" style="display:flex;justify-content:flex-end;margin-top:34px"><div style="text-align:center;min-width:210px"><div style="height:34px"></div><div style="border-top:1px solid #333;padding-top:4px;font-weight:bold">'+(ST.signName||'Dr. Janani Sankar')+'</div><div style="font-size:12px">'+(ST.signTitle||'Medical Director')+'</div></div></div>';
+  $('#calendar').innerHTML=html;
+  const order=Object.keys(cfg.docs).sort((a,b)=>cfg.docs[a].rank-cfg.docs[b].rank||a.localeCompare(b));
+  const byd={};order.forEach(n=>byd[n]=[]);r.days.forEach(d=>r.roster[d].forEach(n=>{(byd[n]=byd[n]||[]).push(d);}));
+  let s='<table><thead><tr><th>Doctor</th><th>Batch</th><th>Duties</th><th>Got</th><th>Status</th><th>Sat</th><th>Sun/Hol</th><th>Slots (pos&times;n)</th><th>All dates</th></tr></thead><tbody>';
+  order.forEach(n=>{const ds=byd[n].sort((a,b)=>a-b);const D=cfg.docs[n];const ok=!issues.docs[n];const ex=(r.extras||[]).indexOf(n)>=0;
+    const sc2=(r.slotcount&&r.slotcount[n])||{};const capHi=(cfg.docs[n]&&cfg.docs[n].srange)?Math.max(cfg.docs[n].srange[0],cfg.docs[n].srange[1]):99;const slotStr=Object.keys(sc2).map(Number).sort((a,b)=>a-b).map(pp=>{const cell=pp+'&times;'+sc2[pp];return pp>capHi?'<span style="color:#c0392b;font-weight:bold" title="below batch slot">'+cell+'</span>':cell;}).join(', ');
+    const _suN=ds.filter(x=>U.has(x)).length;const _noSun=(_suN===0)&&(['both','sun_only','flex','2sun','2sun1sat','2sat1sun'].indexOf(D.W)>=0);
+    s+='<tr'+(_noSun?' style="background:#fff6e6"':'')+'><td>'+n+(ex?' <span class="pill bad">2nd Sun</span>':'')+(_noSun?' <span class="pill" style="background:#f5c26b;color:#5a3d00">no Sun</span>':'')+'</td><td><span class="batchtag" style="background:'+(BCOLOR[D.batch]||'#555')+'">'+D.batch+'</span></td><td>'+D.quota+'</td><td>'+ds.length+'</td><td><span class="pill '+(ok?'ok':'bad')+'">'+(ok?'OK':issues.docs[n].join('; '))+'</span></td><td>'+ds.filter(x=>S.has(x)).join(', ')+'</td><td>'+ds.filter(x=>U.has(x)).join(', ')+'</td><td>'+slotStr+'</td><td>'+ds.join(', ')+'</td></tr>';});
+  const tQ=order.reduce((a,n)=>a+cfg.docs[n].quota,0),tA=order.reduce((a,n)=>a+byd[n].length,0);
+  s+='<tr><td colspan="2"><b>TOTAL</b></td><td><b>'+tQ+'</b></td><td><b>'+tA+'</b></td><td colspan="5"></td></tr></tbody></table>';
+  $('#summary').innerHTML=s;
+  if(EDIT)wireEdit(cfg);
+}
+function recompute(){const o=LAST;if(!o)return;try{assignPositions(o.cfg,o.r);const issues=verify(o.r,o.cfg);o.issues=issues;render(o.cfg,o.r,issues);}catch(e){showMsg('warn','Could not apply edit: '+e.message);}}
+function wireEdit(cfg){
+  document.querySelectorAll('.delslot').forEach(el=>el.onclick=()=>{const d=+el.dataset.day,n=el.dataset.name;LAST.r.roster[d]=(LAST.r.roster[d]||[]).filter(x=>x!==n);recompute();});
+  document.querySelectorAll('.addsel').forEach(sel=>sel.onchange=()=>{const d=+sel.dataset.day,n=sel.value;if(n&&(LAST.r.roster[d]||[]).indexOf(n)<0){LAST.r.roster[d].push(n);recompute();}});
+  document.querySelectorAll('[data-dap]').forEach(el=>el.onblur=()=>{const d=+el.dataset.dap;LAST.r.dap[d]=el.textContent.replace(/^DAP-\s*/,'').trim();});
+}
+async function exportXlsx(){
+  if(!LAST){return;}const {cfg,r}=LAST;const S=new Set(r.sats),U=new Set(r.sunh);
+  const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('Roster');
+  for(let i=1;i<=7;i++)ws.getColumn(i).width=16;
+  ws.mergeCells('A1:G1');let c1=ws.getCell('A1');c1.value='KANCHI KAMAKOTI CHILDS TRUST HOSPITAL';c1.font={bold:true,size:14,color:{argb:'FF1F4E79'}};c1.alignment={horizontal:'center'};
+  ws.mergeCells('A2:G2');let c2=ws.getCell('A2');c2.value='DUTY ROSTER '+MONTHS[cfg.month-1].toUpperCase()+' '+cfg.year;c2.font={bold:true};c2.alignment={horizontal:'center'};
+  DOW.forEach((d,i)=>{const c=ws.getCell(4,i+1);c.value=d;c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F4E79'}};c.alignment={horizontal:'center'};});
+  const nd=new Date(cfg.year,cfg.month,0).getDate();const first=new Date(cfg.year,cfg.month-1,1).getDay();
+  const thin={style:'thin',color:{argb:'FFBBBBBB'}};const bord={top:thin,left:thin,right:thin,bottom:thin};
+  const weeks=[];let cur=new Array(7).fill(null),cc=first;
+  for(let d=1;d<=nd;d++){if(cc===7){weeks.push(cur);cur=new Array(7).fill(null);cc=0;}cur[cc]=d;cc++;}
+  weeks.push(cur);
+  const maxSlots=Math.max(1,...r.days.map(d=>((r.pos&&r.pos[d])?r.pos[d].length:(r.roster[d]||[]).length)));
+  let row=5;
+  weeks.forEach(week=>{
+    const hR=row;let anyDap=false;
+    week.forEach((d,ci)=>{const hc=ws.getCell(hR,ci+1);hc.border=bord;
+      if(d==null)return;
+      const isSun=U.has(d),isSat=S.has(d);const tag=isSun?' (Sun/Hol)':(isSat?' (Sat)':'');
+      const dp=r.dap&&r.dap[d];if(dp)anyDap=true;
+      hc.value=d+tag+(dp?'   DAP: '+r.dap[d]:'');hc.font={bold:true,size:10};hc.alignment={wrapText:true,vertical:'middle',horizontal:'center'};
+      if(isSun)hc.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFCE4D6'}};else if(isSat)hc.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2CC'}};
+    });
+    ws.getRow(hR).height=anyDap?24:16;
+    for(let sIx=0;sIx<maxSlots;sIx++){const rr=hR+1+sIx;
+      week.forEach((d,ci)=>{const cell=ws.getCell(rr,ci+1);cell.border=bord;
+        if(d==null)return;
+        const lst=(r.pos&&r.pos[d])?r.pos[d].map(o=>o.n):(r.roster[d]||[]);
+        cell.value=lst[sIx]||'';cell.font={size:10};cell.alignment={vertical:'middle',horizontal:'center'};});
+      ws.getRow(rr).height=15;}
+    row+=1+maxSlots;
+  });
+  const sigRow=row+2;
+  ws.getCell(sigRow,7).value=ST.signName||'Dr. Janani Sankar';ws.getCell(sigRow,7).font={bold:true};ws.getCell(sigRow,7).alignment={horizontal:'center'};
+  ws.getCell(sigRow+1,7).value=ST.signTitle||'Medical Director';ws.getCell(sigRow+1,7).alignment={horizontal:'center'};
+  if(cfg.icu&&((cfg.icu.picu&&cfg.icu.picu.length)||(cfg.icu.nicu&&cfg.icu.nicu.length)||(cfg.icu.exempt&&cfg.icu.exempt.length))){const ir=sigRow+3;ws.getCell(ir,1).value='PICU: '+((cfg.icu.picu||[]).join(', ')||'-')+'      NICU: '+((cfg.icu.nicu||[]).join(', ')||'-')+'      Exemptions: '+((cfg.icu.exempt||[]).join(', ')||'-');ws.getCell(ir,1).font={italic:true,size:10,color:{argb:'FF1F4E79'}};}
+  const order=Object.keys(cfg.docs).sort((a,b)=>cfg.docs[a].rank-cfg.docs[b].rank||a.localeCompare(b));
+  const byd={};order.forEach(n=>byd[n]=[]);r.days.forEach(d=>r.roster[d].forEach(n=>{(byd[n]=byd[n]||[]).push(d);}));
+  const sm=wb.addWorksheet('Summary');sm.addRow(['Doctor','Batch','Duties','Got','Sat','Sun/Hol','Slots (pos x n)','Weekend','2nd Sun?','All dates']);sm.getRow(1).font={bold:true};
+  [16,7,7,6,10,12,14,10,8,44].forEach((w,i)=>sm.getColumn(i+1).width=w);
+  order.forEach(n=>{const ds=byd[n].sort((a,b)=>a-b);const D=cfg.docs[n];const sc2=(r.slotcount&&r.slotcount[n])||{};const slotStr=Object.keys(sc2).map(Number).sort((a,b)=>a-b).map(pp=>pp+'x'+sc2[pp]).join(', ');sm.addRow([n,D.batch,D.quota,ds.length,ds.filter(x=>S.has(x)).join(', '),ds.filter(x=>U.has(x)).join(', '),slotStr,D.W,(r.extras||[]).indexOf(n)>=0?'YES':'',ds.join(', ')]);});
+  const dl=wb.addWorksheet('DutyList');dl.addRow(['Date','Weekday','Slot','Doctor','Batch']);dl.getRow(1).font={bold:true};
+  r.days.forEach(d=>{const wn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(cfg.year,cfg.month-1,d).getDay()];const lst=(r.pos&&r.pos[d])?r.pos[d]:((r.roster[d]||[]).map((n,i)=>({n:n,p:i+1})));lst.forEach(o=>dl.addRow([d,wn,o.p,o.n,cfg.docs[o.n].batch]));});
+  if(r.dap){const dp=wb.addWorksheet('DAP');dp.addRow(['Date','Weekday','Duty assistant']);dp.getRow(1).font={bold:true};[8,10,22].forEach((wv,i)=>dp.getColumn(i+1).width=wv);r.days.forEach(d=>{if(r.dap[d])dp.addRow([d,['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(cfg.year,cfg.month-1,d).getDay()],r.dap[d]]);});}
+  const buf=await wb.xlsx.writeBuffer();const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=ce('a');a.href=URL.createObjectURL(blob);a.download='Duty_Roster_'+MONTHS[cfg.month-1]+cfg.year+'.xlsx';a.click();
+}
+function printRoster(only){const t=document.title;const cal=document.getElementById('calendar');let z='';const pf=document.getElementById('printfit');if(pf)pf.remove();if(cal){cal.style.zoom='';let W=cal.scrollWidth,Hh=cal.scrollHeight;if(LAST){const cfg=LAST.cfg;const nd=new Date(cfg.year,cfg.month,0).getDate();const first=new Date(cfg.year,cfg.month-1,1).getDay();const weeks=Math.ceil((first+nd)/7);const maxNames=Math.max(1,...LAST.r.days.map(d=>((LAST.r.pos&&LAST.r.pos[d])?LAST.r.pos[d].length:(LAST.r.roster[d]||[]).length)));const hasDap=LAST.r.dap&&Object.keys(LAST.r.dap).some(k=>LAST.r.dap[k]);const base=13;const rowH=base*1.5+(hasDap?base*1.4:0)+maxNames*base*1.32+7;W=1050;Hh=96+weeks*rowH+58;}const PW=1040,PH=702;const sc=Math.min(PW/W,PH/Hh,1);z=cal.style.zoom||'';cal.style.zoom=sc.toFixed(3);}if(only){document.body.classList.add('roster-only');document.title=' ';}window.print();setTimeout(()=>{document.body.classList.remove('roster-only');document.title=t;if(cal)cal.style.zoom=z;},1200);}
+function saveCfg(){const blob=new Blob([JSON.stringify(ST,null,2)],{type:'application/json'});const a=ce('a');a.href=URL.createObjectURL(blob);a.download='roster_setup.json';a.click();}
+function loadCfgFile(file){const fr=new FileReader();fr.onload=()=>{try{ST=JSON.parse(fr.result);ST.special=ST.special||[];ST.notes=ST.notes||'';ST.carry=ST.carry||{};ST.prevLast=ST.prevLast||[];ST.prevPrev=ST.prevPrev||[];ST.open=ST.open||{};ST.icu=ST.icu||{picu:[],nicu:[]};ST.icu.picu=ST.icu.picu||[];ST.icu.nicu=ST.icu.nicu||[];ST.icu.exempt=ST.icu.exempt||[];ST.signName=ST.signName||'Dr. Janani Sankar';ST.signTitle=ST.signTitle||'Medical Director';ST.daps=(ST.daps||[]).map(p=>({n:p.n||'',duties:(p.duties!=null?p.duties:''),days:(Array.isArray(p.days)&&p.days.length===7)?p.days:[true,true,true,true,true,true,true],odd:!!p.odd,even:!!p.even,sat:p.sat||'',sun:p.sun||'',gap:(p.gap!=null&&p.gap!=='')?String(p.gap):'4',u:p.u||'',p:p.p||''}));
+if(!ST.dapDef4){ST.daps.forEach(p=>{if(!p.gap||p.gap==='3')p.gap='4';});ST.dapDef4=1;}
+ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:['A','B','C','D','E'];
+['F','G','H'].forEach(L=>{if(ST.batchList.indexOf(L)<0)ST.batchList.push(L);});
+LETTERS=ST.batchList;LETTERS.forEach(L=>{if(!ST.docs[L])ST.docs[L]=[];if(!ST.batches[L])ST.batches[L]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'};});ST.schemaV=3;persist();initControls();showMsg('good','Setup loaded.');}catch(e){showMsg('warn','Could not read that file.');}};fr.readAsText(file);}
+window.addEventListener('DOMContentLoaded',()=>{
+  initControls();getHighs().catch(()=>{});
+  $('#genBtn').onclick=()=>generate();$('#regenBtn').onclick=()=>generate();
+  const _recalcS=()=>{const a=[];document.querySelectorAll('.genS').forEach(c=>{if(c.checked)a.push(+c.value);});ST.genSlotsSel=a;persist();};document.querySelectorAll('.genS').forEach(c=>{c.checked=((ST.genSlotsSel||[]).indexOf(+c.value)>=0);c.onchange=_recalcS;});const _gw=$('#genWk');if(_gw){_gw.checked=!!ST.genWeekendOnly;_gw.onchange=()=>{ST.genWeekendOnly=_gw.checked;persist();};}
+  const _gd=$('#genDap');if(_gd){_gd.checked=ST.genDap!==false;_gd.onchange=()=>{ST.genDap=_gd.checked;persist();};}
+  const _cb=$('#calcBtn');if(_cb)_cb.onclick=buildSlotCalc;
+  $('#exportBtn').onclick=exportXlsx;
+  $('#printBtn').onclick=()=>printRoster(false);const pr=$('#printRosterBtn');if(pr)pr.onclick=()=>printRoster(true);
+  $('#loadAug').onclick=()=>{let d=null;try{const s=localStorage.getItem('rosterDefault');if(s)d=JSON.parse(s);}catch(e){}if(d){ST=d;normalizeST();persist();initControls();showMsg('good','Your saved default was loaded. Click Generate.');}else{ST=defaultState();persist();initControls();showMsg('good','No saved default yet - loaded the built-in setup. Click Generate.');}};
+  const _sd=$('#saveDefBtn');if(_sd)_sd.onclick=()=>{try{localStorage.setItem('rosterDefault',JSON.stringify(ST));showMsg('good','Saved as your default. Use Reset to my default to bring it back anytime.');}catch(e){showMsg('warn','Could not save default.');}};
+  const _fb=$('#factoryBtn');if(_fb)_fb.onclick=()=>{ST=defaultState();persist();initControls();showMsg('good','Factory setup loaded. Click Generate.');};
+  const _eb=$('#editBtn');if(_eb)_eb.onclick=()=>{EDIT=!EDIT;_eb.textContent=EDIT?'Done editing':'Edit roster';_eb.style.background=EDIT?'#548235':'';_eb.style.color=EDIT?'#fff':'';if(LAST)render(LAST.cfg,LAST.r,LAST.issues);};
+  const _ac=$('#autoCarry');if(_ac){_ac.checked=!!ST.autoCarry;_ac.onchange=()=>{ST.autoCarry=_ac.checked;persist();};}
+  $('#saveCfg').onclick=saveCfg;$('#loadCfgBtn').onclick=()=>$('#loadCfg').click();$('#loadCfg').onchange=e=>{if(e.target.files[0])loadCfgFile(e.target.files[0]);};
+  const rc=$('#recordCarry');if(rc)rc.onclick=()=>{if(LAST&&LAST.r&&LAST.r.extras&&LAST.r.extras.length){LAST.r.extras.forEach(n=>{ST.carry[n]=(ST.carry[n]||0)+1;});persist();buildCarry();showMsg('good','Recorded '+LAST.r.extras.length+' extra to carry-over.');}else showMsg('good','No extra duties in the last roster to record.');};
+  const cc=$('#clearCarry');if(cc)cc.onclick=()=>{ST.carry={};persist();buildCarry();showMsg('good','Carry-over cleared.');};
+  const ar=$('#addRule');if(ar)ar.onclick=()=>{const subs=subjectOptions();ST.special.push({who:subs.length?subs[0][0]:'',act:'no_sun',val:''});persist();buildSpecial();};
+  const ad=$('#addDap');if(ad)ad.onclick=()=>{ST.daps.push({n:'',days:[true,true,true,true,true,true,true],u:''});persist();buildDapUI();};
+});
+
+</script>
+</body>
+</html>
