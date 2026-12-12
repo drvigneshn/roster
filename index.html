@@ -133,6 +133,13 @@ th{background:var(--blue);color:#fff;font-size:12px}
   </div>
 
   <div class="card noprint">
+    <h2>5b. Fixed slots <span class="legend">(put these people in these places first &mdash; the generator fills the rest around them)</span></h2>
+    <div id="fixed"></div>
+    <button class="btn-ghost btn-sm" id="addFixed" style="margin-top:8px">+ add fixed day</button>
+    <p class="tips">Pick a date, then choose who goes in slot 1, slot 2 and so on. Leave a slot blank to let the generator fill it. Fixed duties count towards each person&rsquo;s monthly total, and they override that person&rsquo;s off-days and weekend rule for that date. If a fixed list can&rsquo;t fit with the other rules, you get a best-effort roster with the clash shown in red.</p>
+  </div>
+
+  <div class="card noprint">
     <h2>6. Carry-over / compensation <span class="legend">(evens out extra weekend duty across months)</span></h2>
     <div id="carry"></div>
     <div class="row" style="margin-top:8px">
@@ -260,7 +267,7 @@ function initControls(){
   const y=$('#year');y.innerHTML='';for(let v=2024;v<=2032;v++){const o=ce('option');o.value=v;o.textContent=v;y.appendChild(o);}
   const m=$('#month');m.innerHTML='';MONTHS.forEach((nm,idx)=>{const o=ce('option');o.value=idx+1;o.textContent=nm;m.appendChild(o);});
   y.value=ST.year;m.value=ST.month;$('#holidays').value=ST.holidays;
-  y.onchange=()=>{ST.year=+y.value;persist();buildPrev();};m.onchange=()=>{ST.month=+m.value;persist();buildPrev();};
+  y.onchange=()=>{ST.year=+y.value;persist();buildPrev();buildFixed();};m.onchange=()=>{ST.month=+m.value;persist();buildPrev();buildFixed();};
   $('#holidays').onchange=e=>{ST.holidays=e.target.value;persist();};
   const _sn=$('#signName');if(_sn){_sn.value=ST.signName||'Dr. Janani Sankar';_sn.onchange=e=>{ST.signName=e.target.value;persist();};}
   const _stt=$('#signTitle');if(_stt){_stt.value=ST.signTitle||'Medical Director';_stt.onchange=e=>{ST.signTitle=e.target.value;persist();};}
@@ -395,6 +402,24 @@ function buildSpecial(){
     [who,act,val,x].forEach(el=>row.appendChild(el));host.appendChild(row);
   });
   const notes=$('#notes');if(notes){notes.value=ST.notes||'';notes.onchange=()=>{ST.notes=notes.value;persist();};}
+  buildFixed();
+}
+function fixedSlotCount(){let m=1;for(let i=0;i<7;i++){const v=+((ST.slots&&ST.slots[i]&&ST.slots[i][1])||0);if(v>m)m=v;}(ST.fixed||[]).forEach(f=>{let k=(f.s||[]).length;while(k>0&&!f.s[k-1])k--;if(k>m)m=k;});return Math.min(m,12);}
+function buildFixed(){
+  const host=$('#fixed');if(!host)return;host.innerHTML='';ST.fixed=Array.isArray(ST.fixed)?ST.fixed:[];
+  const nd=new Date(ST.year,ST.month,0).getDate();const P=fixedSlotCount();
+  const names=allNames().filter(n=>{const ic=ST.icu||{};return [].concat(ic.picu||[],ic.nicu||[],ic.exempt||[]).indexOf(n)<0;});
+  const dOpts=[['','date']];for(let d=1;d<=nd;d++){const w=new Date(ST.year,ST.month-1,d).getDay();dOpts.push([String(d),d+' '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][w]]);}
+  const nOpts=[['','\u2014 auto \u2014']].concat(names.map(n=>[n,n]));
+  ST.fixed.forEach((f,idx)=>{f.s=Array.isArray(f.s)?f.s:[];
+    const row=ce('div','docrow');row.style.flexWrap='wrap';row.style.gap='6px';
+    const ds=mkSel(dOpts,String(f.d||''),v=>{f.d=v;persist();},'width:84px');row.appendChild(ds);
+    for(let i=0;i<P;i++){const wrap=ce('span');wrap.style.cssText='display:inline-flex;align-items:center;gap:3px;font-size:12px;color:#555';const lb=ce('b');lb.textContent=(i+1)+'.';wrap.appendChild(lb);
+      const cur=f.s[i]||'';const opts=(cur&&names.indexOf(cur)<0)?nOpts.concat([[cur,cur+' (not in list)']]):nOpts;
+      const sel=mkSel(opts,cur,v=>{const j=f.s.indexOf(v);if(v&&j>=0&&j!==i)f.s[j]='';f.s[i]=v;persist();buildFixed();},'max-width:130px'+(cur?';background:#eef6ff;font-weight:bold':''));wrap.appendChild(sel);row.appendChild(wrap);}
+    const x=ce('span','x');x.textContent='\u00d7';x.title='remove this fixed day';x.onclick=()=>{ST.fixed.splice(idx,1);persist();buildFixed();};row.appendChild(x);
+    host.appendChild(row);});
+  if(!ST.fixed.length){const p=ce('div');p.style.cssText='font-size:12px;color:#777';p.textContent='No fixed slots. The generator places everyone.';host.appendChild(p);}
 }
 function buildCarry(){
   const host=$('#carry');if(!host)return;host.innerHTML='';
@@ -490,8 +515,10 @@ function buildCfg(){
     if(c!==''&&c!=null&&!isNaN(c))caps[L]=+c;if(mn!==''&&mn!=null&&!isNaN(mn))batchMin[L]=+mn;});
   const slots={};for(let i=0;i<7;i++)slots[i]=[ST.slots[i][0],ST.slots[i][1]];
   const daps=(ST.daps||[]).filter(p=>p.n).map(p=>({n:p.n,days:p.days.map((v,i)=>v?i:-1).filter(i=>i>=0),odd:!!p.odd,even:!!p.even,sat:p.sat||'',sun:p.sun||'',target:(p.duties!==''&&p.duties!=null)?+p.duties:null,gap:(p.gap&&+p.gap)||4,unavail:parseDates(p.u),pref:parseDates(p.p||'')}));
-  return {year:Y,month:M,holidays,topN:3,docs,caps,batchMin,slots,slotMinOverride,allowExtra:true,carry:ST.carry||{},prevLast:ST.prevLast||[],prevPrev:ST.prevPrev||[],daps,notes:ST.notes||'',icu:{picu:((ST.icu&&ST.icu.picu)||[]).slice(),nicu:((ST.icu&&ST.icu.nicu)||[]).slice(),exempt:((ST.icu&&ST.icu.exempt)||[]).slice()}};
+  const fixed={};(Array.isArray(ST.fixed)?ST.fixed:[]).forEach(f=>{const d=parseInt(f.d,10);if(!(d>=1&&d<=nd))return;(f.s||[]).forEach((n,i)=>{if(!n||!docs[n])return;fixed[d]=fixed[d]||[];if(fixed[d].some(o=>o.n===n))return;fixed[d].push({n,p:i+1});});});
+  return {year:Y,month:M,holidays,topN:3,docs,fixed,caps,batchMin,slots,slotMinOverride,allowExtra:true,carry:ST.carry||{},prevLast:ST.prevLast||[],prevPrev:ST.prevPrev||[],daps,notes:ST.notes||'',icu:{picu:((ST.icu&&ST.icu.picu)||[]).slice(),nicu:((ST.icu&&ST.icu.nicu)||[]).slice(),exempt:((ST.icu&&ST.icu.exempt)||[]).slice()}};
 }
+function fixedPairs(cfg){const o={};for(const d in (cfg.fixed||{}))(cfg.fixed[d]||[]).forEach(f=>{if(cfg.docs[f.n])(o[f.n]=o[f.n]||new Set()).add(+d);});return o;}
 function buildLP(cfg,seed){
   let s=(seed>>>0)||1;const rng=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
   const Y=cfg.year,M=cfg.month,nd=new Date(Y,M,0).getDate();
@@ -509,7 +536,9 @@ function buildLP(cfg,seed){
   (cfg.prevPrev||[]).forEach(n=>{if(!cfg.docs[n])return;const g=gapOf(n);for(let d=1;d<=g-2;d++)(prevBlock[n]=prevBlock[n]||[]).push(d);});
   const wf=(W,d)=>{if(sats.has(d)&&(W==='sun_only'||W==='none'||W==='2sun'))return true;if(sunh.has(d)&&(W==='sat_only'||W==='none'||W==='2sat'))return true;return false;};
   const allowed={};
-  for(const n of names){const D=cfg.docs[n];const un=new Set((D.unavail||[]).concat(prevBlock[n]||[]));const pref=(D.pref||[]).filter(d=>!un.has(d)&&d>=1&&d<=nd);const a=[];for(const d of days){if(un.has(d))continue;if(wf(D.W,d)&&pref.indexOf(d)<0)continue;a.push(d);}allowed[n]=a;}
+  const FX=fixedPairs(cfg);const isFx=(n,d)=>!!(FX[n]&&FX[n].has(d));
+  for(const n of names){const D=cfg.docs[n];const un=new Set((D.unavail||[]).concat(prevBlock[n]||[]));const pref=(D.pref||[]).filter(d=>!un.has(d)&&d>=1&&d<=nd);const a=[];for(const d of days){if(isFx(n,d)){a.push(d);continue;}if(un.has(d))continue;if(wf(D.W,d)&&pref.indexOf(d)<0)continue;a.push(d);}allowed[n]=a;}
+  for(const d of days){const fc=names.filter(n=>isFx(n,d)).length;if(fc>smax[d])smax[d]=fc;}
   const V=(n,d)=>'x_'+idx[n]+'_'+d,E=n=>'e_'+idx[n],E2=n=>'e2_'+idx[n];
   const canExtra=n=>cfg.allowExtra&&['both','sun_only','flex'].indexOf(cfg.docs[n].W)>=0;
   const extraPeople=names.filter(canExtra);
@@ -542,9 +571,10 @@ function buildLP(cfg,seed){
     else if(W==='2sun1sat'){if(SU.length)L.push(' su'+(c++)+': '+sumSU+' = 2');if(SA.length)L.push(' sa'+(c++)+': '+sumSA+' = 1');}
     else if(W==='2sat1sun'){if(SA.length)L.push(' sa'+(c++)+': '+sumSA+' = 2');if(SU.length)L.push(' su'+(c++)+': '+sumSU+' = 1');}
     else if(W==='2sat'){if(SA.length)L.push(' sa'+(c++)+': '+sumSA+' = 2');}
-    const g=gapOf(n);for(const d of allowed[n]){for(let k=1;k<g;k++){if(allowed[n].indexOf(d+k)>=0)L.push(' g'+(c++)+': '+V(n,d)+' + '+V(n,d+k)+' <= 1');}}
+    const g=gapOf(n);for(const d of allowed[n]){for(let k=1;k<g;k++){if(allowed[n].indexOf(d+k)>=0&&!(isFx(n,d)&&isFx(n,d+k)))L.push(' g'+(c++)+': '+V(n,d)+' + '+V(n,d+k)+' <= 1');}}
   }
-  for(const n of names){(cfg.docs[n].pref||[]).forEach(d=>{if(allowed[n].indexOf(d)>=0)L.push(' pf'+(c++)+': '+V(n,d)+' = 1');});}
+  for(const n of names){(cfg.docs[n].pref||[]).forEach(d=>{if(allowed[n].indexOf(d)>=0&&!isFx(n,d))L.push(' pf'+(c++)+': '+V(n,d)+' = 1');});}
+  for(const n in FX)if(idx[n]!==undefined)FX[n].forEach(d=>{if(allowed[n].indexOf(d)>=0)L.push(' fx'+(c++)+': '+V(n,d)+' = 1');});
   for(const d of days){const on=names.filter(n=>allowed[n].indexOf(d)>=0);if(!on.length)continue;
     L.push(' dl'+(c++)+': '+on.map(n=>V(n,d)).join(' + ')+' >= '+smin[d]);
     L.push(' dh'+(c++)+': '+on.map(n=>V(n,d)).join(' + ')+' <= '+smax[d]);
@@ -577,7 +607,7 @@ function verify(res,cfg){
     if(D.W==='2sat1sun'&&(sc<2||uc<1))pr.push('needs 2 Sat + 1 Sun');
     if(D.W==='2sat'&&sc!==2)pr.push('needs 2 Sat');
     for(let i=0;i<ds.length-1;i++)if(ds[i+1]-ds[i]<D.gap){pr.push('gap '+ds[i]+'->'+ds[i+1]);issues.days.add(ds[i+1]);}
-    ds.forEach(x=>{if((D.unavail||[]).indexOf(x)>=0){pr.push('off '+x);issues.days.add(x);}});
+    const _fx=fixedPairs(cfg)[n];ds.forEach(x=>{if((D.unavail||[]).indexOf(x)>=0&&!(_fx&&_fx.has(x))){pr.push('off '+x);issues.days.add(x);}});
     if(pr.length){issues.docs[n]=pr;issues.list.push(n+': '+pr.join(', '));}
   });
   days.forEach(d=>{if(cfg.weekendOnly&&!S.has(d)&&!U.has(d))return;const lo=(cfg.slotMinOverride&&cfg.slotMinOverride[d]!==undefined)?cfg.slotMinOverride[d]:cfg.slots[new Date(cfg.year,cfg.month-1,d).getDay()][0];
@@ -616,7 +646,9 @@ function buildElastic(cfg){
   for(const dd in (cfg.slotMinOverride||{}))smin[+dd]=cfg.slotMinOverride[dd];
   if(cfg.weekendOnly)for(const d of days){if(!sats.has(d)&&!sunh.has(d)){smin[d]=0;smax[d]=0;}}
   const wf=(W,d)=>{if(sats.has(d)&&(W==='sun_only'||W==='none'||W==='2sun'))return true;if(sunh.has(d)&&(W==='sat_only'||W==='none'||W==='2sat'))return true;return false;};
-  const allowed={};for(const n of names){const D=cfg.docs[n];const un=new Set(D.unavail||[]);allowed[n]=days.filter(d=>!un.has(d)&&!wf(D.W,d));}
+  const FX=fixedPairs(cfg);const isFx=(n,d)=>!!(FX[n]&&FX[n].has(d));
+  const allowed={};for(const n of names){const D=cfg.docs[n];const un=new Set(D.unavail||[]);allowed[n]=days.filter(d=>isFx(n,d)||(!un.has(d)&&!wf(D.W,d)));}
+  for(const d of days){const fc=names.filter(n=>isFx(n,d)).length;if(fc>smax[d])smax[d]=fc;}
   const V=(n,d)=>'x_'+idx[n]+'_'+d;const slackDesc={};const vars=[];for(const n of names)for(const d of allowed[n])vars.push(V(n,d));
   const eCapHi=n=>{const sr=cfg.docs[n].srange;return sr?Math.max(sr[0],sr[1]):(cfg.docs[n].band||9);};const eMaxCap=Math.max(1,...names.map(eCapHi));
   const L=['Minimize'];const obj=[];const S=(nm,desc,w)=>{obj.push((w||1)+' '+nm);slackDesc[nm]=desc;return nm;};
@@ -629,8 +661,9 @@ function buildElastic(cfg){
     if(D.W==='2sat1sun'){if(SA.length)cons.push(' e3sa'+(c++)+': '+SA.map(d=>V(n,d)).join(' + ')+' + '+S('us_'+idx[n],n+' cannot get 2 Saturdays',100)+' >= 2');if(SU.length)cons.push(' e3su'+(c++)+': '+SU.map(d=>V(n,d)).join(' + ')+' + '+S('uu_'+idx[n],n+' cannot get the Sunday/holiday',100)+' >= 1');}
     if(D.W==='2sun'&&SU.length)cons.push(' w2'+(c++)+': '+SU.map(d=>V(n,d)).join(' + ')+' + '+S('uu_'+idx[n],n+' cannot get 2 Sun/Hol',100)+' >= 2');
     if(D.W==='2sat'&&SA.length)cons.push(' w3'+(c++)+': '+SA.map(d=>V(n,d)).join(' + ')+' + '+S('us_'+idx[n],n+' cannot get 2 Saturdays',100)+' >= 2');
-    const g=D.gap||3;for(const d of allowed[n])for(let k=1;k<g;k++)if(allowed[n].indexOf(d+k)>=0)cons.push(' g'+(c++)+': '+V(n,d)+' + '+V(n,d+k)+' <= 1');
+    const g=D.gap||3;for(const d of allowed[n])for(let k=1;k<g;k++)if(allowed[n].indexOf(d+k)>=0&&!(isFx(n,d)&&isFx(n,d+k)))cons.push(' g'+(c++)+': '+V(n,d)+' + '+V(n,d+k)+' <= 1');
   }
+  for(const n in FX)if(idx[n]!==undefined)FX[n].forEach(d=>{if(allowed[n].indexOf(d)>=0)cons.push(' fx'+(c++)+': '+V(n,d)+' = 1');});
   for(const d of days){const on=names.filter(n=>allowed[n].indexOf(d)>=0);if(!on.length){if(smin[d]>0)slackDesc['__day'+d]='no doctor is available on day '+d;continue;}
     cons.push(' dl'+(c++)+': '+on.map(n=>V(n,d)).join(' + ')+' + '+S('dm_'+d,'day '+d,1)+' >= '+smin[d]);
     cons.push(' dx'+(c++)+': '+on.map(n=>V(n,d)).join(' + ')+' <= '+smax[d]);
@@ -753,15 +786,18 @@ function assignPositions(cfg,r){
   const info=n=>{const D=cfg.docs[n]||{};return {hi:slotHi(cfg,n),band:D.band||99,rank:D.rank||99};};
   const pos={};
   r.days.forEach(d=>{
-    const people=(r.roster[d]||[]).slice();const k=people.length;pos[d]=[];
+    let people=(r.roster[d]||[]).slice();const k=people.length;pos[d]=[];
     if(!k)return;
+    const out=[];const taken=new Set();
+    ((cfg.fixed&&cfg.fixed[d])||[]).forEach(f=>{if(people.indexOf(f.n)<0||f.p>k||taken.has(f.p))return;taken.add(f.p);out.push({n:f.n,p:f.p,over:f.p>slotHi(cfg,f.n),fixed:true});cnt[f.n][f.p]=(cnt[f.n][f.p]||0)+1;people=people.filter(x=>x!==f.n);});
+    const free=[];for(let p=1;p<=k;p++)if(!taken.has(p))free.push(p);
     // earliest-deadline-first: fill by cap (hi) so nobody drops below their slot unless forced; ties by seniority
     people.sort((a,b)=>{const A=info(a),B=info(b);return A.hi-B.hi||A.band-B.band||A.rank-B.rank||(a<b?-1:1);});
-    const out=[];let i=0;
+    let i=0;
     while(i<people.length){
       const A=info(people[i]);let j=i;
       while(j<people.length){const B=info(people[j]);if(B.hi===A.hi&&B.band===A.band&&B.rank===A.rank)j++;else break;}
-      const grp=people.slice(i,j);const positions=[];for(let p=i+1;p<=j;p++)positions.push(p);
+      const grp=people.slice(i,j);const positions=free.slice(i,j);
       positions.forEach(p=>{grp.sort((x,y)=>((cnt[x][p]||0)-(cnt[y][p]||0))||(x<y?-1:1));const chosen=grp.shift();const ov=p>slotHi(cfg,chosen);out.push({n:chosen,p:p,over:ov});cnt[chosen][p]=(cnt[chosen][p]||0)+1;if(ov)over[chosen]=(over[chosen]||0)+1;});
       i=j;
     }
@@ -844,8 +880,8 @@ function render(cfg,r,issues){
   for(let d=1;d<=nd;d++){if(col===7){html+='</tr><tr>';col=0;}
     const cls=U.has(d)?'sun':(S.has(d)?'sat':'');const conf=issues.days.has(d)?' conflict':'';const tag='';
     html+='<td class="'+cls+conf+'" data-day="'+d+'"><div class="dhead"><div class="dn">'+d+tag+'</div>'+(((r.dap&&r.dap[d])||EDIT)?'<div class="dapname"'+(EDIT?' contenteditable="true" data-dap="'+d+'"':'')+'>DAP- '+((r.dap&&r.dap[d])||'')+'</div>':'')+'</div>';
-    const _lst=(r.pos&&r.pos[d])?r.pos[d].map(o=>o.n):(r.roster[d]||[]);
-    _lst.forEach((n)=>{const bad=issues.docs[n]?' style="color:#c0392b;font-weight:bold"':'';html+='<div class="slot" data-name="'+n+'"'+bad+'>'+n+(EDIT?' <span class="delslot" data-day="'+d+'" data-name="'+n+'" style="color:#c0392b;cursor:pointer;font-weight:bold">&times;</span>':'')+'</div>';});
+    const _lst=(r.pos&&r.pos[d])?r.pos[d].map(o=>o.n):(r.roster[d]||[]);const _fxs=new Set(((r.pos&&r.pos[d])||[]).filter(o=>o.fixed).map(o=>o.n));
+    _lst.forEach((n)=>{const bad=issues.docs[n]?' style="color:#c0392b;font-weight:bold"':'';html+='<div class="slot" data-name="'+n+'"'+bad+(_fxs.has(n)?' title="fixed slot"':'')+'>'+n+(_fxs.has(n)?'<span class="fxpin noprint" style="font-size:9px;margin-left:2px">&#128204;</span>':'')+(EDIT?' <span class="delslot" data-day="'+d+'" data-name="'+n+'" style="color:#c0392b;cursor:pointer;font-weight:bold">&times;</span>':'')+'</div>';});
     if(EDIT){html+='<div class="addslot"><select class="addsel" data-day="'+d+'" style="font-size:10px;width:100%"><option value="">+ add</option>'+Object.keys(cfg.docs).sort((a,b)=>(cfg.docs[a].rank-cfg.docs[b].rank)||(a<b?-1:1)).map(nm=>'<option value="'+nm+'">'+nm+'</option>').join('')+'</select></div>';}
     html+='</td>';col++;}
   while(col<7&&col!==0){html+='<td class="muted"></td>';col++;}
@@ -941,6 +977,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   const rc=$('#recordCarry');if(rc)rc.onclick=()=>{if(LAST&&LAST.r&&LAST.r.extras&&LAST.r.extras.length){LAST.r.extras.forEach(n=>{ST.carry[n]=(ST.carry[n]||0)+1;});persist();buildCarry();showMsg('good','Recorded '+LAST.r.extras.length+' extra to carry-over.');}else showMsg('good','No extra duties in the last roster to record.');};
   const cc=$('#clearCarry');if(cc)cc.onclick=()=>{ST.carry={};persist();buildCarry();showMsg('good','Carry-over cleared.');};
   const ar=$('#addRule');if(ar)ar.onclick=()=>{const subs=subjectOptions();ST.special.push({who:subs.length?subs[0][0]:'',act:'no_sun',val:''});persist();buildSpecial();};
+  const af=$('#addFixed');if(af)af.onclick=()=>{ST.fixed=Array.isArray(ST.fixed)?ST.fixed:[];ST.fixed.push({d:'',s:[]});persist();buildFixed();};
   const ad=$('#addDap');if(ad)ad.onclick=()=>{ST.daps.push({n:'',days:[true,true,true,true,true,true,true],u:''});persist();buildDapUI();};
 });
 
