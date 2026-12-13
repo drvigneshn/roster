@@ -165,7 +165,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <h1>Duty Roster Generator</h1>
     <p><span id="hospHdr">Kanchi Kamakoti Childs Trust Hospital</span> &middot; seniority-aware monthly duty scheduler</p>
   </div>
-  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.5.0</span><br><button type="button" class="hdrbtn" id="syncBtn" hidden aria-haspopup="dialog">Sync: off</button></div>
+  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.5.1</span><br><button type="button" class="hdrbtn" id="syncBtn" hidden aria-haspopup="dialog">Sync: off</button></div>
 </header>
 <div class="wrap">
 <nav class="tabs noprint" role="tablist" aria-label="Roster steps">
@@ -1054,7 +1054,7 @@ function toast(kind,txt){let el=$('#toast');if(!el){el=ce('div');el.id='toast';e
   el.textContent=txt;el.className='show'+(kind==='warn'?' warn':'');clearTimeout(_toastT);_toastT=setTimeout(()=>{el.className=kind==='warn'?'warn':'';},kind==='warn'?6000:3500);}
 
 /* ===== Cloud sync (optional). Needs FIREBASE_CFG; see DESIGN/CLAUDE notes. Shared doc: rosterSetups/shared ===== */
-const FIREBASE_CFG=null; // paste the Firebase web config object here to switch sync on
+const FIREBASE_CFG={apiKey:"AIzaSyAHwh6OKK8Nc_RqWR-nIGSy0HsldFK020g",authDomain:"kkcth-roster.firebaseapp.com",projectId:"kkcth-roster",storageBucket:"kkcth-roster.firebasestorage.app",messagingSenderId:"260949619143",appId:"1:260949619143:web:6edf85fb7d0f10ecfa69e2"}; // paste the Firebase web config object here to switch sync on
 const SYNC_DOC='rosterSetups/shared';
 const SYNC_SKIP=['open','genSlotsSel','genWeekendOnly','genDap'];
 const SYNC={ready:false,user:null,rev:0,cid:(function(){try{let c=localStorage.getItem('rosterCid');if(!c){c=Math.random().toString(36).slice(2,10);localStorage.setItem('rosterCid',c);}return c;}catch(e){return Math.random().toString(36).slice(2,10);}})(),applying:false,timer:null,unsub:null,status:'off',msg:'',at:null,by:''};
