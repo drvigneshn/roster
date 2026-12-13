@@ -118,7 +118,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
 <div class="wrap">
 
   <div class="card noprint">
-    <h2>1. Month and global settings</h2>
+    <h2>1. Month and settings</h2>
     <div class="row">
       <div class="fld"><label for="year">Year</label><select id="year"></select></div>
       <div class="fld"><label for="month">Month</label><select id="month"></select></div>
@@ -131,58 +131,58 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
   </div>
 
   <div class="card noprint">
-    <h2>2. Batches and doctors for the month</h2>
+    <h2>2. Batches and doctors</h2>
     <div id="batchdoc"></div>
     <p class="tips">Each batch row sets the defaults. Open a batch and change only the people who differ. &ldquo;any (free)&rdquo; means no preference.</p>
   </div>
 
   <div class="card noprint">
-    <h2>Slot availability <span class="legend">(supply vs. seats for each call slot)</span></h2>
-    <button class="btn-ghost btn-sm" id="calcBtn">&#128200; Compute slot availability</button>
-    <div id="slotcalc" class="scrollx" style="margin-top:10px"></div>
-    <p class="tips">Checks, before you generate, that each seniority tier has enough seats. &ldquo;Over&rdquo; means some doctors will have to sit below their usual slot.</p>
+    <h2>3. Off the duty pool <span class="legend">PICU, NICU and exemptions this month</span></h2>
+    <div id="icu"></div>
+    <p class="tips">People listed here get no duties this month and are shown separately on the roster.</p>
   </div>
 
   <div class="card noprint">
-    <h2>3. Duty assistants (DAP) <span class="legend">(one per day, shown at the top of each day)</span></h2>
+    <h2>4. Duty assistants (DAP) <span class="legend">one per day, shown at the top of each day</span></h2>
     <div id="dap"></div>
     <button class="btn-ghost btn-sm" id="addDap" style="margin-top:8px">+ add DAP</button>
     <p class="tips">Tick the days each assistant can cover (weekdays, odd/even dates, Saturday/Sunday limits) and optionally a monthly target. One DAP is placed per day.</p>
   </div>
 
   <div class="card noprint">
-    <h2>4. Previous month &mdash; last 2 days <span class="legend">(so no one does duty across the month break)</span></h2>
+    <h2>5. End of last month <span class="legend">so no one works across the month break</span></h2>
     <div id="prev"></div>
   </div>
 
   <div class="card noprint">
-    <h2>PICU / NICU / Exemptions <span class="legend">(named only &mdash; removed from the duty roster this month)</span></h2>
-    <div id="icu"></div>
-    <p class="tips">People listed here get no duties this month and are shown separately on the roster.</p>
-  </div>
-
-  <div class="card noprint">
-    <h2>5. Monthly special instructions <span class="legend">(this month only)</span></h2>
+    <h2>6. Special instructions <span class="legend">this month only</span></h2>
     <div id="special"></div>
     <button class="btn-ghost btn-sm" id="addRule" style="margin-top:8px">+ add rule</button>
     <div class="fld" style="margin-top:8px"><label for="notes">Notes (printed on the roster, not enforced)</label><textarea id="notes" rows="2" style="width:100%"></textarea></div>
   </div>
 
   <div class="card noprint">
-    <h2>5b. Fixed slots <span class="legend">(put these people in these places first &mdash; the generator fills the rest around them)</span></h2>
+    <h2>7. Fixed slots <span class="legend">placed first; the generator fills around them</span></h2>
     <div id="fixed"></div>
     <button class="btn-ghost btn-sm" id="addFixed" style="margin-top:8px">+ add fixed day</button>
     <p class="tips">Leave a slot on &ldquo;auto&rdquo; to let the generator fill it. Fixed duties count towards each person&rsquo;s total and override their off-days and weekend rule for that date.</p>
   </div>
 
   <div class="card noprint">
-    <h2>6. Carry-over / compensation <span class="legend">(evens out extra weekend duty across months)</span></h2>
+    <h2>8. Carry-over <span class="legend">evens out extra weekend duty across months</span></h2>
     <div id="carry"></div>
     <div class="row" style="margin-top:8px">
       <button class="btn-ghost btn-sm" id="recordCarry">&#43; Add last roster&rsquo;s extras to carry-over</button>
       <button class="btn-ghost btn-sm" id="clearCarry">Clear all</button>
       <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="autoCarry"> Auto-add extras after each Generate</label>
     </div>
+  </div>
+
+  <div class="card noprint">
+    <h2>9. Check capacity <span class="legend">optional, before you generate</span></h2>
+    <button class="btn-ghost btn-sm" id="calcBtn">Check seats vs. duties</button>
+    <div id="slotcalc" class="scrollx" style="margin-top:10px"></div>
+    <p class="tips">Checks, before you generate, that each seniority tier has enough seats. &ldquo;Over&rdquo; means some doctors will have to sit below their usual slot.</p>
   </div>
 
   <div class="card noprint">
@@ -747,10 +747,10 @@ function diagnoseDaps(cfg){
   const H='Couldn\u2019t fit the roster. ';
   const sunDays=[...sunh].filter(d=>daps.some(p=>elig(p,d)));
   let sunCap=0;daps.forEach(p=>{const e=[...sunh].filter(d=>elig(p,d));if(!e.length)return;sunCap+=(p.sun==='one')?1:e.length;});
-  if(sunDays.length>sunCap)return H+'the duty assistants (DAP, section 3) can\u2019t cover Sundays/holidays: there are '+sunDays.length+' Sunday/holiday day(s) but the assistants who can do Sundays only cover '+sunCap+' (those set to \u201c\u22641 Sun\u201d do just one). Fix: set another DAP\u2019s \u201cSun\u201d to \u201c\u22641 Sun\u201d or \u201cany\u201d, or remove the holiday.';
+  if(sunDays.length>sunCap)return H+'the duty assistants (DAP, section 4) can\u2019t cover Sundays/holidays: there are '+sunDays.length+' Sunday/holiday day(s) but the assistants who can do Sundays only cover '+sunCap+' (those set to \u201c\u22641 Sun\u201d do just one). Fix: set another DAP\u2019s \u201cSun\u201d to \u201c\u22641 Sun\u201d or \u201cany\u201d, or remove the holiday.';
   const satDays=[...sats].filter(d=>daps.some(p=>elig(p,d)));
   let satCap=0;daps.forEach(p=>{const e=[...sats].filter(d=>elig(p,d));if(!e.length)return;satCap+=(p.sat==='one')?1:e.length;});
-  if(satDays.length>satCap)return H+'the duty assistants (DAP, section 3) can\u2019t cover Saturdays: there are '+satDays.length+' Saturday(s) but the assistants who can do Saturdays only cover '+satCap+'. Fix: set another DAP\u2019s \u201cSat\u201d to \u201c\u22641 Sat\u201d or \u201cany\u201d.';
+  if(satDays.length>satCap)return H+'the duty assistants (DAP, section 4) can\u2019t cover Saturdays: there are '+satDays.length+' Saturday(s) but the assistants who can do Saturdays only cover '+satCap+'. Fix: set another DAP\u2019s \u201cSat\u201d to \u201c\u22641 Sat\u201d or \u201cany\u201d.';
   return null;
 }
 function autoFix(cfg,highs){
@@ -758,7 +758,7 @@ function autoFix(cfg,highs){
   const nd=new Date(cfg.year,cfg.month,0).getDate();const wset=new Set();for(let d=1;d<=nd;d++)wset.add(new Date(cfg.year,cfg.month-1,d).getDay());
   const cand=[];
   if((cfg.holidays||[]).length)cand.push(['remove the govt holiday '+cfg.holidays.join(',')+' (section 1)',c=>{c.holidays=[];}]);
-  wset.forEach(wi=>{if(cfg.slots[wi][0]>0)cand.push(['set the '+wdn[wi]+' minimum to '+(cfg.slots[wi][0]-1)+' (section 1, Slots per weekday)',c=>{c.slots[wi]=[c.slots[wi][0]-1,c.slots[wi][1]];}]);});
+  wset.forEach(wi=>{if(cfg.slots[wi][0]>0)cand.push(['set the '+wdn[wi]+' minimum to '+(cfg.slots[wi][0]-1)+' (section 1, people on duty each weekday)',c=>{c.slots[wi]=[c.slots[wi][0]-1,c.slots[wi][1]];}]);});
   for(const b in (cfg.batchMin||{}))cand.push(['lower batch '+b+'\u2019s min/day to '+(cfg.batchMin[b]-1)+' (section 2)',c=>{c.batchMin=Object.assign({},c.batchMin);if(c.batchMin[b]-1<=0)delete c.batchMin[b];else c.batchMin[b]=c.batchMin[b]-1;}]);
   const noSunBatches={};Object.values(cfg.docs).forEach(x=>{if(x.W==='none'||x.W==='sat_only')noSunBatches[x.batch]=1;});
   Object.keys(noSunBatches).forEach(function(b){cand.push(['let batch '+b+' do Sundays too (remove its \u201cno Sundays / Saturday-only\u201d rule)',function(c){Object.values(c.docs).forEach(function(x){if(x.batch===b)x.W='both';});}]);});
@@ -880,7 +880,7 @@ async function generate(){
     let m,sol;try{m=buildLP(cfg,(Math.random()*1e9)|0);sol=highs.solve(m.lp,{});}catch(e){showMsg('warn','Solver error: '+e.message);return;}
     if(!sol||sol.Status!=='Optimal'){
       let e,esol;try{e=buildElastic(cfg);esol=highs.solve(e.lp,{});}catch(err){esol=null;}
-      if(!esol||esol.Status!=='Optimal'){buildSlotCalc();showMsg('warn',diagnose(cfg,highs)+' \u2014 see the Day-type load grid in the Slot availability panel to spot which column is red.');return;}
+      if(!esol||esol.Status!=='Optimal'){buildSlotCalc();showMsg('warn',diagnose(cfg,highs)+' \u2014 see the Day-type load grid in section 9 (Check capacity) to spot which column is red.');return;}
       const roster={};e.days.forEach(d=>roster[d]=[]);
       for(const n of e.names)for(const d of e.allowed[n]){const col=esol.Columns[e.V(n,d)];if(col&&col.Primal>0.5)roster[d].push(n);}
       e.days.forEach(d=>roster[d].sort(bandSort(cfg)));
