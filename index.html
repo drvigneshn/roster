@@ -15,6 +15,7 @@
 *{box-sizing:border-box}
 body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--ink);margin:0;background:var(--bg);font-size:var(--fs-md);-webkit-text-size-adjust:100%}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[hidden]{display:none !important}
 button:disabled{opacity:.55;cursor:progress}
 header{background:var(--blue);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 header h1{margin:0;font-size:var(--fs-xl)}
@@ -98,6 +99,33 @@ th{background:var(--blue);color:#fff;font-size:12px}
 .btn-quiet{background:transparent;color:var(--warn);margin-left:auto}
 .btn-quiet:hover{background:#fbe9e7}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.tabs{position:sticky;top:0;z-index:6;display:flex;gap:4px;background:var(--bg);padding:8px 0 10px;margin:-8px 0 8px;border-bottom:1px solid var(--line)}
+.tabs [role=tab]{flex:1 1 0;background:transparent;color:var(--muted);padding:10px 8px;border-radius:var(--r-md);font-size:var(--fs-md);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+.tabs [role=tab]:hover{background:#e7ecf2;color:var(--ink)}
+.tabs [role=tab][aria-selected=true]{background:var(--surface);color:var(--blue);box-shadow:inset 0 -3px 0 var(--blue)}
+.tabs .tn{display:inline-flex;width:22px;height:22px;border-radius:999px;align-items:center;justify-content:center;font-size:var(--fs-sm);background:#dfe5ec;color:var(--muted)}
+.tabs [aria-selected=true] .tn{background:var(--blue);color:#fff}
+.tabs .tn.done{background:var(--green);color:#fff}
+.nextstep{display:flex;justify-content:flex-end;margin:0 0 16px}
+.emptystate{text-align:center;padding:40px 16px}
+.emptystate h2{border:none}
+.emptystate .tips{margin:0 auto 16px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:var(--r-md);font-size:13px;z-index:20;max-width:min(560px,calc(100vw - 32px));box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+#toast.warn{background:#8a2820}
+.person{flex-wrap:wrap}
+.person .nm{flex:0 1 180px !important}
+.docsum{flex:1 1 160px;font-size:var(--fs-sm);color:var(--muted);min-width:0}
+.docsum b{color:var(--ink);font-weight:600}
+.person .btn-sm{flex:0 0 auto}
+dialog.sheet{border:none;border-radius:var(--r-lg);padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 32px);box-shadow:0 20px 50px rgba(16,35,60,.3)}
+dialog.sheet::backdrop{background:rgba(16,35,60,.45)}
+.sheet form{padding:18px 20px;display:grid;gap:12px}
+.sheet h2{margin:0;font-size:var(--fs-lg);color:var(--blue)}
+.sheet .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sheet .fld select,.sheet .fld input{width:100%}
+.sheet .foot{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+.advbadge{background:#fdecea;color:#8a2820;border-radius:999px;padding:3px 10px;font-size:var(--fs-sm);font-weight:bold}
 .legend{font-size:var(--fs-xs);color:var(--muted);font-weight:normal}
 .cal .dapname{font-weight:bold;text-align:center;color:#111;margin:1px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal .slot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -110,11 +138,10 @@ th{background:var(--blue);color:#fff;font-size:12px}
   header{padding:12px 14px}
   header .credit{text-align:left}
   .slotcfg{grid-template-columns:repeat(4,1fr)}
-  .batchbody .docrow{flex-wrap:wrap}
-  .batchbody .docrow>*{flex:1 1 28% !important;min-width:0}
-  .batchbody .docrow>input.nm{flex:1 1 calc(100% - 40px) !important}
-  .batchbody .docrow>.x{flex:0 0 auto !important}
-  .batchbody .dochead{display:none !important}
+  .person .nm{flex:1 1 calc(100% - 60px) !important}
+  .docsum{order:3;flex-basis:100%}
+  .tabs [role=tab]{flex-direction:column;gap:2px;font-size:var(--fs-sm);padding:6px 2px}
+  .sheet .grid2{grid-template-columns:1fr}
   #calendar .cal{min-width:760px}
 }
 @media (pointer:coarse),(max-width:700px){
@@ -125,18 +152,25 @@ th{background:var(--blue);color:#fff;font-size:12px}
   input[type=checkbox]{width:22px;height:22px}
 }
 input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
-@media print{@page{size:A4 landscape;margin:6mm}header,.noprint,#msg,.rostercredit,.addslot,.delslot{display:none !important}.wrap{padding:0;max-width:none}.card{border:none;padding:0;margin:0}body{background:#fff}body.roster-only #summaryWrap{display:none}.cal .sat,.cal .sun{background:#fff !important}.cal .sun .dn{color:#000}.cal tr{page-break-inside:avoid}#calendar{margin:0 auto}.cal td{font-size:13px;height:auto;padding:2px 3px;vertical-align:top}.cal th{font-size:11px;padding:2px}.cal .dn{font-size:12px}.cal .dhead{margin-bottom:1px;padding-bottom:1px}.cal .dapname{font-size:11px;margin:0}.slot{font-size:13px;line-height:1.2}#calendar .cal{min-width:0}.scrollx{overflow:visible}.sigblock{margin-top:6px !important}#summary th,#summary td{font-size:11.5px}}
+@media print{@page{size:A4 landscape;margin:6mm}#p-roster{display:block !important}header,.noprint,#msg,.rostercredit,.addslot,.delslot{display:none !important}.wrap{padding:0;max-width:none}.card{border:none;padding:0;margin:0}body{background:#fff}body.roster-only #summaryWrap{display:none}.cal .sat,.cal .sun{background:#fff !important}.cal .sun .dn{color:#000}.cal tr{page-break-inside:avoid}#calendar{margin:0 auto}.cal td{font-size:13px;height:auto;padding:2px 3px;vertical-align:top}.cal th{font-size:11px;padding:2px}.cal .dn{font-size:12px}.cal .dhead{margin-bottom:1px;padding-bottom:1px}.cal .dapname{font-size:11px;margin:0}.slot{font-size:13px;line-height:1.2}#calendar .cal{min-width:0}.scrollx{overflow:visible}.sigblock{margin-top:6px !important}#summary th,#summary td{font-size:11.5px}}
 </style>
 </head>
 <body>
 <header>
   <div>
     <h1>Duty Roster Generator</h1>
-    <p>Kanchi Kamakoti Childs Trust Hospital &middot; seniority-aware monthly duty scheduler</p>
+    <p><span id="hospHdr">Kanchi Kamakoti Childs Trust Hospital</span> &middot; seniority-aware monthly duty scheduler</p>
   </div>
-  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.3.1</span></div>
+  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.4.0</span></div>
 </header>
 <div class="wrap">
+<nav class="tabs noprint" role="tablist" aria-label="Roster steps">
+  <button type="button" role="tab" id="t-setup" aria-controls="p-setup" data-tab="setup"><span class="tn">1</span> Setup</button>
+  <button type="button" role="tab" id="t-people" aria-controls="p-people" data-tab="people"><span class="tn">2</span> People</button>
+  <button type="button" role="tab" id="t-rules" aria-controls="p-rules" data-tab="rules"><span class="tn">3</span> Rules</button>
+  <button type="button" role="tab" id="t-roster" aria-controls="p-roster" data-tab="roster"><span class="tn">4</span> Roster</button>
+</nav>
+<section class="tabpanel" id="p-setup" role="tabpanel" aria-labelledby="t-setup">
 
   <div class="card noprint">
     <h2>1. Month and settings</h2>
@@ -144,6 +178,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
       <div class="fld"><label for="year">Year</label><select id="year"></select></div>
       <div class="fld"><label for="month">Month</label><select id="month"></select></div>
       <div class="fld"><label for="holidays">Govt holidays (dates, comma-sep)</label><input type="text" id="holidays" placeholder="e.g. 15, 28"></div>
+      <div class="fld"><label for="hospital">Hospital (printed on the roster)</label><input type="text" id="hospital" style="min-width:240px"></div>
       <div class="fld"><label for="signName">Signatory name</label><input type="text" id="signName" style="min-width:150px"></div>
       <div class="fld"><label for="signTitle">Signatory title</label><input type="text" id="signTitle" style="min-width:130px"></div>
     </div>
@@ -151,6 +186,21 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <div class="slotcfg" id="slotcfg"></div>
   </div>
 
+  <div class="card noprint savebar">
+    <h2 class="sr-only">Save and restore</h2>
+    <span class="legend">Setup</span>
+    <button class="btn-ghost btn-sm" id="saveDefBtn">Save as my default</button>
+    <button class="btn-ghost btn-sm" id="loadAug">Reset to my default</button>
+    <button class="btn-ghost btn-sm" id="saveCfg">Save to file</button>
+    <button class="btn-ghost btn-sm" id="loadCfgBtn">Load from file</button>
+    <input type="file" id="loadCfg" class="hide" accept=".json" aria-label="Setup file">
+    <button class="btn-quiet btn-sm" id="factoryBtn">Reset to factory</button>
+  </div>
+
+  <div class="nextstep noprint"><button type="button" class="btn-2" data-goto="people">Next: People &rarr;</button></div>
+</section>
+
+<section class="tabpanel" id="p-people" role="tabpanel" aria-labelledby="t-people" hidden>
   <div class="card noprint">
     <h2>2. Batches and doctors</h2>
     <div id="batchdoc"></div>
@@ -170,6 +220,10 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <p class="tips">Tick the days each assistant can cover (weekdays, odd/even dates, Saturday/Sunday limits) and optionally a monthly target. One DAP is placed per day.</p>
   </div>
 
+  <div class="nextstep noprint"><button type="button" class="btn-2" data-goto="rules">Next: Rules &rarr;</button></div>
+</section>
+
+<section class="tabpanel" id="p-rules" role="tabpanel" aria-labelledby="t-rules" hidden>
   <div class="card noprint">
     <h2>5. End of last month <span class="legend">so no one works across the month break</span></h2>
     <div id="prev"></div>
@@ -205,32 +259,25 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <div id="slotcalc" class="scrollx" style="margin-top:10px"></div>
     <p class="tips">Checks, before you generate, that each seniority tier has enough seats. &ldquo;Over&rdquo; means some doctors will have to sit below their usual slot.</p>
   </div>
+</section>
 
   <div class="card noprint actionbar" id="actionbar">
     <button class="btn-primary btn-lg" id="genBtn">Generate roster</button>
     <div class="genopts">
       <label><input type="checkbox" id="genDap" checked> Include DAP</label>
-      <label title="Fill only Sat/Sun/holiday days first"><input type="checkbox" id="genWk"> Weekends &amp; holidays only</label>
-      <details class="callsel"><summary>Only some calls&hellip;</summary>
+      <span class="advbadge" id="advBadge" hidden></span>
+      <details class="callsel"><summary>Advanced</summary>
+        <div class="callbox"><label title="Fill only Sat/Sun/holiday days first"><input type="checkbox" id="genWk"> Weekends &amp; holidays only</label></div>
         <div class="callbox" title="Tick which call slots to fill: e.g. 1-3 = seniors only, 4-7 = juniors only. Untick all = full roster.">
-          <span class="legend">Fill only calls:</span>
+          <span class="legend">Fill only calls (blank = all):</span>
           <label><input type="checkbox" class="genS" value="1">1</label><label><input type="checkbox" class="genS" value="2">2</label><label><input type="checkbox" class="genS" value="3">3</label><label><input type="checkbox" class="genS" value="4">4</label><label><input type="checkbox" class="genS" value="5">5</label><label><input type="checkbox" class="genS" value="6">6</label><label><input type="checkbox" class="genS" value="7">7</label>
         </div>
       </details>
     </div>
   </div>
 
-  <div class="card noprint savebar">
-    <h2 class="sr-only">Save and restore</h2>
-    <span class="legend">Setup</span>
-    <button class="btn-ghost btn-sm" id="saveDefBtn">Save as my default</button>
-    <button class="btn-ghost btn-sm" id="loadAug">Reset to my default</button>
-    <button class="btn-ghost btn-sm" id="saveCfg">Save to file</button>
-    <button class="btn-ghost btn-sm" id="loadCfgBtn">Load from file</button>
-    <input type="file" id="loadCfg" class="hide" accept=".json" aria-label="Setup file">
-    <button class="btn-quiet btn-sm" id="factoryBtn">Reset to factory</button>
-  </div>
-
+<section class="tabpanel" id="p-roster" role="tabpanel" aria-labelledby="t-roster" hidden>
+  <div class="card noprint emptystate" id="emptyRoster"><h2>No roster yet</h2><p class="tips">Fill in Setup, People and Rules, then generate. You can come back and change anything.</p><button type="button" class="btn-primary btn-lg" data-gen="1">Generate roster</button></div>
   <div id="msg" role="status" aria-live="polite"></div>
 
   <div class="card hide" id="resultCard">
@@ -250,12 +297,14 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
       <div id="summary" class="scrollx"></div>
     </div>
   </div>
+</section>
 
 </div>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), ce=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e;};
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DEF_HOSPITAL='Kanchi Kamakoti Childs Trust Hospital';
 const DOW=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
 const BCOLOR={A:'#1f4e79',B:'#2a6aa6',C:'#548235',D:'#975a00',E:'#646b73',F:'#8e44ad',G:'#b35400',H:'#0f7a65',I:'#c0392b',J:'#2c3e50'};
 let LETTERS=['A','B','C','D','E','F','G'];
@@ -332,6 +381,7 @@ function initControls(){
   y.value=ST.year;m.value=ST.month;$('#holidays').value=ST.holidays;
   y.onchange=()=>{ST.year=+y.value;persist();buildPrev();buildFixed();};m.onchange=()=>{ST.month=+m.value;persist();buildPrev();buildFixed();};
   $('#holidays').onchange=e=>{ST.holidays=e.target.value;persist();};
+  if(ST.hospital==null)ST.hospital=DEF_HOSPITAL;const _hp=$('#hospital');const _hh=$('#hospHdr');if(_hh)_hh.textContent=ST.hospital||'Duty roster';if(_hp){_hp.value=ST.hospital;_hp.onchange=e=>{ST.hospital=e.target.value.trim();persist();if(_hh)_hh.textContent=ST.hospital||'Duty roster';};}
   const _sn=$('#signName');if(_sn){_sn.value=ST.signName||'Dr. Janani Sankar';_sn.onchange=e=>{ST.signName=e.target.value;persist();};}
   const _stt=$('#signTitle');if(_stt){_stt.value=ST.signTitle||'Medical Director';_stt.onchange=e=>{ST.signTitle=e.target.value;persist();};}
   const sc=$('#slotcfg');sc.innerHTML='';
@@ -369,21 +419,13 @@ function buildBatchDoc(){
     block.appendChild(hdr);
     if(ST.open[L]){
       const body=ce('div','batchbody');
-      const ch=ce('div','docrow dochead');ch.setAttribute('aria-hidden','true');ch.style.cssText='background:transparent;border:none;font-size:11px;font-weight:bold;color:#666';
-      [['name','1.3'],['duties','.8'],['weekend','1'],['slot','.8'],['min gap','1'],['off days','.9'],['pref days','.9'],['','0']].forEach(p=>{const s=ce('span');s.textContent=p[0];s.style.flex=p[1];ch.appendChild(s);});
-      body.appendChild(ch);
       ST.docs[L].forEach((d,idx)=>{
-        const row=ce('div','docrow');
-        const nm=ce('input','nm');nm.type='text';nm.placeholder='name';nm.value=d.n;nm.style.flex='1.3';nm.onchange=()=>{d.n=nm.value.trim();persist();buildPrev();buildSpecial();};
-        const qs=ce('select');qs.style.flex='.8';const o0=ce('option');o0.value='';o0.textContent='def '+b.duties;qs.appendChild(o0);for(let q=1;q<=14;q++){const o=ce('option');o.value=q;o.textContent=q+'d';qs.appendChild(o);}qs.value=d.q||'';qs.onchange=()=>{d.q=qs.value;persist();};
-        const rs2=mkSel(WK_PP,d.r,v=>{d.r=v;persist();},'flex:1;min-width:0');
-        const ss2=mkSel(SLOT_PP,d.slot,v=>{d.slot=v;persist();},'flex:.8;min-width:0');
-        const gs2=mkSel(GAP_PP,d.gap,v=>{d.gap=v;persist();},'flex:1;min-width:0');
-        const un=ce('input','un');un.type='text';un.placeholder='off days';un.value=d.u;un.style.cssText='flex:.9;min-width:0;width:auto';un.onchange=()=>{d.u=un.value;persist();};
-        const pf=ce('input','un');pf.type='text';pf.placeholder='pref days';pf.value=d.p||'';pf.title='Dates this doctor WANTS duty (comma-sep). Forced when possible.';pf.style.cssText='flex:.9;min-width:0;width:auto';pf.onchange=()=>{d.p=pf.value;persist();};
-        const x=ce('button','x');x.type='button';x.textContent='×';x.onclick=()=>{ST.docs[L].splice(idx,1);persist();buildBatchDoc();buildPrev();buildSpecial();};
-        const who=d.n||('new doctor in batch '+L);[[nm,'name'],[qs,'duties'],[rs2,'weekend rule'],[ss2,'slot'],[gs2,'minimum gap'],[un,'off days'],[pf,'preferred days'],[x,'remove']].forEach(p=>p[0].setAttribute('aria-label',(p[1]==='remove'?'Remove ':'')+who+(p[1]==='remove'?'':' \u2014 '+p[1])));
-        [nm,qs,rs2,ss2,gs2,un,pf,x].forEach(el=>row.appendChild(el));
+        const row=ce('div','docrow person');
+        const nm=ce('input','nm');nm.type='text';nm.placeholder='name';nm.value=d.n;nm.setAttribute('aria-label',(d.n||'New doctor')+' \u2014 name');nm.onchange=()=>{d.n=nm.value.trim();persist();buildBatchDoc();buildPrev();buildSpecial();};
+        const sum=ce('span','docsum');sum.innerHTML=docSummary(d,b);
+        const ed=ce('button','btn-ghost btn-sm');ed.type='button';ed.textContent='Edit';ed.dataset.key=L+':'+idx;ed.setAttribute('aria-label','Edit '+(d.n||'new doctor'));ed.onclick=()=>openDoc(L,idx,ed.dataset.key);
+        const x=ce('button','x');x.type='button';x.textContent='\u00d7';x.setAttribute('aria-label','Remove '+(d.n||'new doctor'));x.onclick=()=>{ST.docs[L].splice(idx,1);persist();buildBatchDoc();buildPrev();buildSpecial();};
+        [nm,sum,ed,x].forEach(el=>row.appendChild(el));
         body.appendChild(row);
       });
       block.appendChild(body);
@@ -393,6 +435,40 @@ function buildBatchDoc(){
   const addB=ce('button','btn-ghost btn-sm');addB.textContent='+ add batch';addB.style.marginTop='4px';addB.onclick=()=>{const all='ABCDEFGHIJKLMNOPQRST';const nx=[...all].find(c=>ST.batchList.indexOf(c)<0);if(!nx)return;ST.batchList.push(nx);ST.batches[nx]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'};ST.docs[nx]=[];ST.open[nx]=true;persist();buildBatchDoc();buildPrev();buildSpecial();};
   host.appendChild(addB);
 }
+
+function lab(list,v){const f=list.find(p=>p[0]===v);return f?f[1]:v;}
+function docSummary(d,b){const o=[];
+  if(d.q)o.push('<b>'+escH(d.q)+' duties</b>');
+  if(d.r)o.push('<b>'+escH(lab(WK_PP,d.r))+'</b>');
+  if(d.slot)o.push('slot <b>'+escH(lab(SLOT_PP,d.slot))+'</b>');
+  if(d.gap)o.push('<b>'+escH(lab(GAP_PP,d.gap))+'</b>');
+  if(d.u)o.push('off <b>'+escH(d.u)+'</b>');
+  if(d.p)o.push('wants <b>'+escH(d.p)+'</b>');
+  return o.length?o.join(' \u00b7 '):'batch defaults';}
+let _docOpener=null;
+function openDoc(L,idx,key){
+  const d=ST.docs[L][idx],b=ST.batches[L];if(!d)return;_docOpener=key;
+  let dlg=$('#docDlg');if(!dlg){dlg=ce('dialog','sheet');dlg.id='docDlg';dlg.setAttribute('aria-labelledby','docDlgT');document.body.appendChild(dlg);
+    dlg.addEventListener('close',()=>{buildBatchDoc();buildPrev();buildSpecial();const k=_docOpener;_docOpener=null;if(k){const el=document.querySelector('[data-key="'+k+'"]');if(el)el.focus();}});}
+  const qOpts=[['','batch default ('+b.duties+')']];for(let q=1;q<=14;q++)qOpts.push([String(q),q+' duties']);
+  const f=ce('form');f.method='dialog';
+  const h=ce('h2');h.id='docDlgT';h.textContent=(d.n||'New doctor')+' \u2014 '+(b.label||('Batch '+L));f.appendChild(h);
+  const fld=(label,el,id)=>{const w=ce('div','fld');const l=ce('label');l.textContent=label;l.htmlFor=id;el.id=id;w.appendChild(l);w.appendChild(el);return w;};
+  const nm=ce('input');nm.type='text';nm.value=d.n;nm.onchange=()=>{d.n=nm.value.trim();h.textContent=(d.n||'New doctor')+' \u2014 '+(b.label||('Batch '+L));persist();};
+  const q=mkSel(qOpts,String(d.q||''),v=>{d.q=v;persist();});
+  const r=mkSel(WK_PP,d.r||'',v=>{d.r=v;persist();});
+  const sl=mkSel(SLOT_PP,d.slot||'',v=>{d.slot=v;persist();});
+  const g=mkSel(GAP_PP,d.gap||'',v=>{d.gap=v;persist();});
+  const u=ce('input');u.type='text';u.value=d.u||'';u.placeholder='e.g. 5, 12-14';u.onchange=()=>{d.u=u.value;persist();};
+  const pf=ce('input');pf.type='text';pf.value=d.p||'';pf.placeholder='e.g. 20';pf.onchange=()=>{d.p=pf.value;persist();};
+  f.appendChild(fld('Name',nm,'dd-n'));
+  const g1=ce('div','grid2');g1.appendChild(fld('Duties this month',q,'dd-q'));g1.appendChild(fld('Weekend rule',r,'dd-r'));g1.appendChild(fld('Call slot',sl,'dd-s'));g1.appendChild(fld('Minimum gap',g,'dd-g'));f.appendChild(g1);
+  const g2=ce('div','grid2');g2.appendChild(fld('Off days (no duty)',u,'dd-u'));g2.appendChild(fld('Wants duty on',pf,'dd-p'));f.appendChild(g2);
+  const t=ce('p','tips');t.style.margin='0';t.textContent='Anything left on \u201cbatch default\u201d follows the batch row. Dates are this month\u2019s day numbers.';f.appendChild(t);
+  const foot=ce('div','foot');const rm=ce('button','btn-quiet btn-sm');rm.type='button';rm.style.marginLeft='0';rm.textContent='Remove doctor';rm.onclick=()=>{if(typeof confirm==='function'&&!confirm('Remove '+(d.n||'this doctor')+'?'))return;ST.docs[L].splice(idx,1);persist();_docOpener=null;dlg.close();};
+  const ok=ce('button','btn-primary');ok.type='submit';ok.textContent='Done';foot.appendChild(rm);foot.appendChild(ok);f.appendChild(foot);
+  f.addEventListener('submit',()=>{nm.onchange();u.onchange();pf.onchange();});
+  dlg.innerHTML='';dlg.appendChild(f);dlg.showModal();nm.focus();}
 function buildPrev(){
   const host=$('#prev');if(!host)return;host.innerHTML='';
   const names=allNames();
@@ -930,24 +1006,44 @@ async function generate(){
     const _ov=Object.keys(r.overflow||{});if(_ov.length){let _ovd=0;Object.values(r.overflow).forEach(v=>_ovd+=v);notes.push(['Below usual slot',_ovd+' duty slot(s) went to seniors/mids because juniors ran out on busy days (red in the Slots column). To reduce: move a couple more mid-batch doctors to PICU/NICU, drop the daily max by 1, or add junior doctors.']);}
     const ok=issues.list.length===0&&!_ov.length;
     msgBlock(ok&&!extras.length?'good':'warn',issues.list.length===0?'Roster generated \u2014 all rules satisfied':'Roster generated \u2014 '+issues.list.length+' item(s) to review',issues.list.length?'Marked in red on the roster and in the summary.':'',issues.list,notes);
-  }finally{setBusy(false);const mm=$('#msg');if(mm&&mm.scrollIntoView)mm.scrollIntoView({behavior:'smooth',block:'start'});}},30);
+  }finally{setBusy(false);const er=$('#emptyRoster');if(er)er.hidden=!!LAST;}},30);
 }
+function advBadge(){const el=$('#advBadge');if(!el)return;const p=[];if(ST.genWeekendOnly)p.push('weekends only');const c=(ST.genSlotsSel||[]);if(c.length)p.push('calls '+c.join(','));el.hidden=!p.length;el.textContent='Partial: '+p.join(' \u00b7 ');}
 function setBusy(on){['#genBtn','#regenBtn'].forEach(id=>{const b=$(id);if(!b)return;b.disabled=on;if(on){b.dataset.lbl=b.innerHTML;b.innerHTML='Solving\u2026';}else if(b.dataset.lbl){b.innerHTML=b.dataset.lbl;}});const m=$('#msg');if(m)m.setAttribute('aria-busy',on?'true':'false');}
+
+const TABS=['setup','people','rules','roster'];
+function showTab(t,focus){if(TABS.indexOf(t)<0)t='setup';
+  TABS.forEach(k=>{const b=$('#t-'+k),p=$('#p-'+k);const on=k===t;if(b){b.setAttribute('aria-selected',on?'true':'false');b.tabIndex=on?0:-1;}if(p)p.hidden=!on;});
+  const ab=$('#actionbar');if(ab)ab.hidden=(t==='roster');
+  const er=$('#emptyRoster');if(er)er.hidden=!!LAST;
+  try{localStorage.setItem('rosterTab',t);}catch(e){}
+  if(focus){const b=$('#t-'+t);if(b)b.focus();}
+  window.scrollTo({top:0,behavior:'auto'});}
+function wireTabs(){
+  TABS.forEach((k,i)=>{const b=$('#t-'+k);if(!b)return;b.onclick=()=>showTab(k);
+    b.onkeydown=e=>{let j=null;if(e.key==='ArrowRight')j=(i+1)%TABS.length;else if(e.key==='ArrowLeft')j=(i+TABS.length-1)%TABS.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=TABS.length-1;if(j!=null){e.preventDefault();showTab(TABS[j],true);}};});
+  document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>showTab(b.dataset.goto,true));
+  document.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>generate());
+  let t='setup';try{t=localStorage.getItem('rosterTab')||'setup';}catch(e){}if(t==='roster'&&!LAST)t='setup';showTab(t);}
+let _toastT=null;
+function toast(kind,txt){let el=$('#toast');if(!el){el=ce('div');el.id='toast';el.setAttribute('role','status');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
+  el.textContent=txt;el.className='show'+(kind==='warn'?' warn':'');clearTimeout(_toastT);_toastT=setTimeout(()=>{el.className=kind==='warn'?'warn':'';},kind==='warn'?6000:3500);}
 function escH(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function msgBlock(kind,title,sub,items,notes){
+  showTab('roster');
   let h='<div class="msg '+(kind==='good'?'good':'warn')+'"><div class="msgtitle">'+escH(title)+'</div>';
   if(sub)h+='<div>'+escH(sub)+'</div>';
   if(items&&items.length){const show=items.slice(0,6),more=items.slice(6);h+='<ul class="msglist">'+show.map(x=>'<li>'+escH(x)+'</li>').join('')+'</ul>';if(more.length)h+='<details><summary>'+more.length+' more</summary><ul class="msglist">'+more.map(x=>'<li>'+escH(x)+'</li>').join('')+'</ul></details>';}
   (notes||[]).forEach(n=>{h+='<p class="msgnote"><b>'+escH(n[0])+':</b> '+escH(n[1])+'</p>';});
   $('#msg').innerHTML=h+'</div>';
 }
-function showMsg(kind,txt){$('#msg').innerHTML='<div class="msg '+(kind==='good'?'good':'warn')+'">'+txt+'</div>';}
+function showMsg(kind,txt){showTab('roster');$('#msg').innerHTML='<div class="msg '+(kind==='good'?'good':'warn')+'">'+txt+'</div>';}
 function render(cfg,r,issues){
   $('#resultCard').classList.remove('hide');$('#resultTitle').textContent='Roster — '+MONTHS[cfg.month-1]+' '+cfg.year;
   const S=new Set(r.sats),U=new Set(r.sunh);const nd=new Date(cfg.year,cfg.month,0).getDate();const first=new Date(cfg.year,cfg.month-1,1).getDay();
   let html='';if(cfg.notes)html+='<div class="msg good" style="margin-bottom:10px"><b>Notes:</b> '+cfg.notes.replace(/</g,'&lt;')+'</div>';
   if(cfg.icu&&((cfg.icu.picu&&cfg.icu.picu.length)||(cfg.icu.nicu&&cfg.icu.nicu.length)||(cfg.icu.exempt&&cfg.icu.exempt.length))){const _p=[];if(cfg.icu.picu&&cfg.icu.picu.length)_p.push('<b>PICU:</b> '+cfg.icu.picu.join(', '));if(cfg.icu.nicu&&cfg.icu.nicu.length)_p.push('<b>NICU:</b> '+cfg.icu.nicu.join(', '));if(cfg.icu.exempt&&cfg.icu.exempt.length)_p.push('<b>Exemptions:</b> '+cfg.icu.exempt.join(', '));html+='<div style="margin-bottom:8px;padding:6px 10px;border:1px solid #bcd7f2;background:#eef6ff;border-radius:6px;font-size:12px;color:#1f4e79">'+_p.join(' &nbsp;&nbsp;|&nbsp;&nbsp; ')+'</div>';}
-  html+='<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px"><div><div style="font-weight:bold;font-size:15px;color:#1f4e79">KANCHI KAMAKOTI CHILDS TRUST HOSPITAL</div><div style="font-weight:bold">DOCTORS DUTY ROSTER &mdash; '+MONTHS[cfg.month-1].toUpperCase()+' '+cfg.year+'</div></div><div></div></div>';
+  html+='<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px"><div><div style="font-weight:bold;font-size:15px;color:#1f4e79">'+escH(String(ST.hospital==null?DEF_HOSPITAL:ST.hospital).toUpperCase())+'</div><div style="font-weight:bold">DOCTORS DUTY ROSTER &mdash; '+MONTHS[cfg.month-1].toUpperCase()+' '+cfg.year+'</div></div><div></div></div>';
   html+='<table class="cal"><thead><tr>'+DOW.map(d=>'<th>'+d+'</th>').join('')+'</tr></thead><tbody><tr>';
   for(let i=0;i<first;i++)html+='<td class="muted"></td>';let col=first;
   for(let d=1;d<=nd;d++){if(col===7){html+='</tr><tr>';col=0;}
@@ -983,7 +1079,7 @@ async function exportXlsx(){
   if(!LAST){return;}const {cfg,r}=LAST;const S=new Set(r.sats),U=new Set(r.sunh);
   const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('Roster');
   for(let i=1;i<=7;i++)ws.getColumn(i).width=16;
-  ws.mergeCells('A1:G1');let c1=ws.getCell('A1');c1.value='KANCHI KAMAKOTI CHILDS TRUST HOSPITAL';c1.font={bold:true,size:14,color:{argb:'FF1F4E79'}};c1.alignment={horizontal:'center'};
+  ws.mergeCells('A1:G1');let c1=ws.getCell('A1');c1.value=String(ST.hospital==null?DEF_HOSPITAL:ST.hospital).toUpperCase();c1.font={bold:true,size:14,color:{argb:'FF1F4E79'}};c1.alignment={horizontal:'center'};
   ws.mergeCells('A2:G2');let c2=ws.getCell('A2');c2.value='DUTY ROSTER '+MONTHS[cfg.month-1].toUpperCase()+' '+cfg.year;c2.font={bold:true};c2.alignment={horizontal:'center'};
   DOW.forEach((d,i)=>{const c=ws.getCell(4,i+1);c.value=d;c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F4E79'}};c.alignment={horizontal:'center'};});
   const nd=new Date(cfg.year,cfg.month,0).getDate();const first=new Date(cfg.year,cfg.month-1,1).getDay();
@@ -1032,23 +1128,23 @@ function loadCfgFile(file){const fr=new FileReader();fr.onload=()=>{try{ST=JSON.
 if(!ST.dapDef4){ST.daps.forEach(p=>{if(!p.gap||p.gap==='3')p.gap='4';});ST.dapDef4=1;}
 ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:Object.keys(ST.batches||{}).sort();
 Object.keys(ST.batches||{}).sort().forEach(L=>{if(ST.batchList.indexOf(L)<0&&ST.docs&&ST.docs[L])ST.batchList.push(L);});
-LETTERS=ST.batchList;LETTERS.forEach(L=>{if(!ST.docs[L])ST.docs[L]=[];if(!ST.batches[L])ST.batches[L]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'};});ST.schemaV=3;persist();initControls();showMsg('good','Setup loaded.');}catch(e){showMsg('warn','Could not read that file.');}};fr.readAsText(file);}
+LETTERS=ST.batchList;LETTERS.forEach(L=>{if(!ST.docs[L])ST.docs[L]=[];if(!ST.batches[L])ST.batches[L]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'};});ST.schemaV=3;persist();initControls();toast('good','Setup loaded.');}catch(e){toast('warn','Could not read that file.');}};fr.readAsText(file);}
 window.addEventListener('DOMContentLoaded',()=>{
-  initControls();getHighs().catch(()=>{});
+  initControls();wireTabs();getHighs().catch(()=>{});
   $('#genBtn').onclick=()=>generate();$('#regenBtn').onclick=()=>generate();
-  const _recalcS=()=>{const a=[];document.querySelectorAll('.genS').forEach(c=>{if(c.checked)a.push(+c.value);});ST.genSlotsSel=a;persist();};document.querySelectorAll('.genS').forEach(c=>{c.checked=((ST.genSlotsSel||[]).indexOf(+c.value)>=0);c.onchange=_recalcS;});const _gw=$('#genWk');if(_gw){_gw.checked=!!ST.genWeekendOnly;_gw.onchange=()=>{ST.genWeekendOnly=_gw.checked;persist();};}
+  const _recalcS=()=>{const a=[];document.querySelectorAll('.genS').forEach(c=>{if(c.checked)a.push(+c.value);});ST.genSlotsSel=a;persist();advBadge();};document.querySelectorAll('.genS').forEach(c=>{c.checked=((ST.genSlotsSel||[]).indexOf(+c.value)>=0);c.onchange=_recalcS;});const _gw=$('#genWk');if(_gw){_gw.checked=!!ST.genWeekendOnly;_gw.onchange=()=>{ST.genWeekendOnly=_gw.checked;persist();advBadge();};}advBadge();
   const _gd=$('#genDap');if(_gd){_gd.checked=ST.genDap!==false;_gd.onchange=()=>{ST.genDap=_gd.checked;persist();};}
   const _cb=$('#calcBtn');if(_cb)_cb.onclick=buildSlotCalc;
   $('#exportBtn').onclick=exportXlsx;
   $('#printBtn').onclick=()=>printRoster(false);const pr=$('#printRosterBtn');if(pr)pr.onclick=()=>printRoster(true);
-  $('#loadAug').onclick=()=>{if(typeof confirm==='function'&&!confirm('Replace the current setup with your saved default?'))return;let d=null;try{const s=localStorage.getItem('rosterDefault');if(s)d=JSON.parse(s);}catch(e){}if(d){ST=d;normalizeST();persist();initControls();showMsg('good','Your saved default was loaded. Click Generate.');}else{ST=defaultState();persist();initControls();showMsg('good','No saved default yet - loaded the built-in setup. Click Generate.');}};
-  const _sd=$('#saveDefBtn');if(_sd)_sd.onclick=()=>{try{localStorage.setItem('rosterDefault',JSON.stringify(ST));showMsg('good','Saved as your default. Use Reset to my default to bring it back anytime.');}catch(e){showMsg('warn','Could not save default.');}};
-  const _fb=$('#factoryBtn');if(_fb)_fb.onclick=()=>{if(typeof confirm==='function'&&!confirm('Replace your whole setup with the built-in sample? Your saved default and files are not affected.'))return;ST=defaultState();persist();initControls();showMsg('good','Factory setup loaded. Click Generate.');};
+  $('#loadAug').onclick=()=>{if(typeof confirm==='function'&&!confirm('Replace the current setup with your saved default?'))return;let d=null;try{const s=localStorage.getItem('rosterDefault');if(s)d=JSON.parse(s);}catch(e){}if(d){ST=d;normalizeST();persist();initControls();toast('good','Your saved default was loaded. Click Generate.');}else{ST=defaultState();persist();initControls();toast('good','No saved default yet - loaded the built-in setup. Click Generate.');}};
+  const _sd=$('#saveDefBtn');if(_sd)_sd.onclick=()=>{try{localStorage.setItem('rosterDefault',JSON.stringify(ST));toast('good','Saved as your default. Use Reset to my default to bring it back anytime.');}catch(e){toast('warn','Could not save default.');}};
+  const _fb=$('#factoryBtn');if(_fb)_fb.onclick=()=>{if(typeof confirm==='function'&&!confirm('Replace your whole setup with the built-in sample? Your saved default and files are not affected.'))return;ST=defaultState();persist();initControls();toast('good','Factory setup loaded. Click Generate.');};
   const _eb=$('#editBtn');if(_eb)_eb.onclick=()=>{EDIT=!EDIT;_eb.textContent=EDIT?'Done editing':'Edit roster';_eb.style.background=EDIT?'#548235':'';_eb.style.color=EDIT?'#fff':'';if(LAST)render(LAST.cfg,LAST.r,LAST.issues);};
   const _ac=$('#autoCarry');if(_ac){_ac.checked=!!ST.autoCarry;_ac.onchange=()=>{ST.autoCarry=_ac.checked;persist();};}
   $('#saveCfg').onclick=saveCfg;$('#loadCfgBtn').onclick=()=>$('#loadCfg').click();$('#loadCfg').onchange=e=>{if(e.target.files[0])loadCfgFile(e.target.files[0]);};
-  const rc=$('#recordCarry');if(rc)rc.onclick=()=>{if(LAST&&LAST.r&&LAST.r.extras&&LAST.r.extras.length){LAST.r.extras.forEach(n=>{ST.carry[n]=(ST.carry[n]||0)+1;});persist();buildCarry();showMsg('good','Recorded '+LAST.r.extras.length+' extra to carry-over.');}else showMsg('good','No extra duties in the last roster to record.');};
-  const cc=$('#clearCarry');if(cc)cc.onclick=()=>{ST.carry={};persist();buildCarry();showMsg('good','Carry-over cleared.');};
+  const rc=$('#recordCarry');if(rc)rc.onclick=()=>{if(LAST&&LAST.r&&LAST.r.extras&&LAST.r.extras.length){LAST.r.extras.forEach(n=>{ST.carry[n]=(ST.carry[n]||0)+1;});persist();buildCarry();toast('good','Recorded '+LAST.r.extras.length+' extra to carry-over.');}else toast('good','No extra duties in the last roster to record.');};
+  const cc=$('#clearCarry');if(cc)cc.onclick=()=>{ST.carry={};persist();buildCarry();toast('good','Carry-over cleared.');};
   const ar=$('#addRule');if(ar)ar.onclick=()=>{const subs=subjectOptions();ST.special.push({who:subs.length?subs[0][0]:'',act:'no_sun',val:''});persist();buildSpecial();};
   const af=$('#addFixed');if(af)af.onclick=()=>{ST.fixed=Array.isArray(ST.fixed)?ST.fixed:[];ST.fixed.push({d:'',s:[]});persist();buildFixed();};
   const ad=$('#addDap');if(ad)ad.onclick=()=>{ST.daps.push({n:'',days:[true,true,true,true,true,true,true],u:''});persist();buildDapUI();};
