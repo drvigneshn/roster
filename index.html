@@ -98,6 +98,10 @@ th{background:var(--blue);color:#fff;font-size:12px}
 .savebar .legend{font-size:var(--fs-sm);font-weight:bold;margin-right:4px}
 .btn-quiet{background:transparent;color:var(--warn);margin-left:auto}
 .btn-quiet:hover{background:#fbe9e7}
+.hdrbtn{margin-top:4px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:3px 12px;font-size:var(--fs-sm);font-weight:600;min-height:28px}
+.hdrbtn:hover{background:rgba(255,255,255,.15)}
+.hdrbtn.on::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#7bd88f;margin-right:6px}
+.hdrbtn.err::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#f4a09a;margin-right:6px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .tabs{position:sticky;top:0;z-index:6;display:flex;gap:4px;background:var(--bg);padding:8px 0 10px;margin:-8px 0 8px;border-bottom:1px solid var(--line)}
 .tabs [role=tab]{flex:1 1 0;background:transparent;color:var(--muted);padding:10px 8px;border-radius:var(--r-md);font-size:var(--fs-md);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
@@ -161,7 +165,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <h1>Duty Roster Generator</h1>
     <p><span id="hospHdr">Kanchi Kamakoti Childs Trust Hospital</span> &middot; seniority-aware monthly duty scheduler</p>
   </div>
-  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.4.2</span></div>
+  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.5.0</span><br><button type="button" class="hdrbtn" id="syncBtn" hidden aria-haspopup="dialog">Sync: off</button></div>
 </header>
 <div class="wrap">
 <nav class="tabs noprint" role="tablist" aria-label="Roster steps">
@@ -363,7 +367,7 @@ if(ST.schemaV!==3){ // migrate v1/v2 numeric slot + global gap -> v3
   LETTERS.forEach(L=>{const b=ST.batches[L];if(typeof b.slot==='number')b.slot=num2slot(b.slot);if(!b.slot)b.slot='3-4';if(!b.gap)b.gap=oldg;if(b.min===undefined)b.min='';});
   ST.schemaV=3; delete ST.gap; delete ST.allowExtra;
 }
-function persist(){try{localStorage.setItem('rosterState7',JSON.stringify(ST));}catch(e){}}
+function persist(){try{localStorage.setItem('rosterState7',JSON.stringify(ST));}catch(e){}if(typeof schedulePush==='function')schedulePush();}
 function normalizeST(){
   ST.special=ST.special||[];ST.notes=ST.notes||'';ST.carry=ST.carry||{};ST.prevLast=ST.prevLast||[];ST.prevPrev=ST.prevPrev||[];ST.open=ST.open||{};
   ST.icu=ST.icu||{picu:[],nicu:[]};ST.icu.picu=ST.icu.picu||[];ST.icu.nicu=ST.icu.nicu||[];ST.icu.exempt=ST.icu.exempt||[];ST.signName=ST.signName||'Dr. Janani Sankar';ST.signTitle=ST.signTitle||'Medical Director';
@@ -1048,6 +1052,80 @@ function wireTabs(){
 let _toastT=null;
 function toast(kind,txt){let el=$('#toast');if(!el){el=ce('div');el.id='toast';el.setAttribute('role','status');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
   el.textContent=txt;el.className='show'+(kind==='warn'?' warn':'');clearTimeout(_toastT);_toastT=setTimeout(()=>{el.className=kind==='warn'?'warn':'';},kind==='warn'?6000:3500);}
+
+/* ===== Cloud sync (optional). Needs FIREBASE_CFG; see DESIGN/CLAUDE notes. Shared doc: rosterSetups/shared ===== */
+const FIREBASE_CFG=null; // paste the Firebase web config object here to switch sync on
+const SYNC_DOC='rosterSetups/shared';
+const SYNC_SKIP=['open','genSlotsSel','genWeekendOnly','genDap'];
+const SYNC={ready:false,user:null,rev:0,cid:(function(){try{let c=localStorage.getItem('rosterCid');if(!c){c=Math.random().toString(36).slice(2,10);localStorage.setItem('rosterCid',c);}return c;}catch(e){return Math.random().toString(36).slice(2,10);}})(),applying:false,timer:null,unsub:null,status:'off',msg:'',at:null,by:''};
+function syncable(){const o=JSON.parse(JSON.stringify(ST));SYNC_SKIP.forEach(k=>delete o[k]);return o;}
+function applyRemote(state){SYNC.applying=true;try{const keep={};SYNC_SKIP.forEach(k=>keep[k]=ST[k]);ST=Object.assign(JSON.parse(JSON.stringify(state)),keep);normalizeST();ST.open=ST.open||{};persist();initControls();if(LAST){}}finally{SYNC.applying=false;}}
+function syncSet(status,msg){SYNC.status=status;SYNC.msg=msg||'';const b=$('#syncBtn');if(!b)return;b.hidden=!FIREBASE_CFG;b.className='hdrbtn'+(status==='on'?' on':status==='err'?' err':'');b.textContent=status==='on'?'Synced':status==='busy'?'Syncing…':status==='err'?'Sync problem':SYNC.user?'Sync: paused':'Sync: sign in';const dd=$('#syncDlg');if(dd&&dd.open)drawSync();}
+function loadScript(u){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=()=>rej(new Error('load '+u));document.head.appendChild(e);});}
+async function syncInit(){
+  const b=$('#syncBtn');if(!FIREBASE_CFG){if(b)b.hidden=true;return;}
+  if(b){b.hidden=false;b.onclick=openSync;}
+  try{
+    if(typeof firebase==='undefined'){const base='https://www.gstatic.com/firebasejs/10.12.2/';await loadScript(base+'firebase-app-compat.js');await loadScript(base+'firebase-auth-compat.js');await loadScript(base+'firebase-firestore-compat.js');}
+    firebase.initializeApp(FIREBASE_CFG);SYNC.auth=firebase.auth();SYNC.db=firebase.firestore();
+    try{await SYNC.db.enablePersistence({synchronizeTabs:true});}catch(e){}
+    SYNC.ready=true;SYNC.auth.onAuthStateChanged(u=>{SYNC.user=u&&!u.isAnonymous?u:null;if(SYNC.user)startSync();else{stopSync();syncSet('off');}});syncSet('off');
+  }catch(e){syncSet('err','Could not reach the sync service. Check your internet.');}
+}
+function startSync(){
+  stopSync();const ref=SYNC.db.doc(SYNC_DOC);let first=true;syncSet('busy');
+  SYNC.unsub=ref.onSnapshot(snap=>{
+    if(!snap.exists){ // nothing in the cloud yet: upload this device's setup
+      SYNC.rev=0;pushNow(true);first=false;return;}
+    const d=snap.data()||{};let st;try{st=JSON.parse(d.state);}catch(e){syncSet('err','Cloud setup could not be read.');return;}
+    const remoteRev=d.rev||0;
+    if(first){first=false;
+      let sameAsLocal=false;try{sameAsLocal=JSON.stringify(st)===JSON.stringify(syncable());}catch(e){}
+      const hadSynced=!!localStorage.getItem('rosterSynced');
+      if(!sameAsLocal&&!hadSynced&&typeof confirm==='function'&&!confirm('A setup is already saved in the cloud (last changed by '+(d.by||'someone')+').\n\nOK = use the cloud setup on this device.\nCancel = replace the cloud setup with this device’s.')){SYNC.rev=remoteRev;pushNow(false);return;}
+      if(!sameAsLocal&&!SYNC.cidIsMine(d))applyRemote(st);
+      SYNC.rev=remoteRev;try{localStorage.setItem('rosterSynced','1');}catch(e){}
+      SYNC.at=new Date();SYNC.by=d.by||'';syncSet('on');return;}
+    if(snap.metadata.hasPendingWrites)return; // our own write, not yet confirmed
+    if(d.cid===SYNC.cid){SYNC.rev=remoteRev;SYNC.at=new Date();syncSet('on');return;}
+    if(remoteRev>SYNC.rev){applyRemote(st);SYNC.rev=remoteRev;SYNC.at=new Date();SYNC.by=d.by||'';syncSet('on');toast('good','Setup updated from '+(d.by||'another device'));
+      if(typeof EDIT!=='undefined'&&LAST)render(LAST.cfg,LAST.r,LAST.issues);}
+  },err=>{syncSet('err',err&&err.code==='permission-denied'?'This account is not allowed to use the shared setup.':'Sync lost. It will retry when you are online.');});
+}
+SYNC.cidIsMine=function(d){return d&&d.cid===SYNC.cid;};
+function stopSync(){if(SYNC.unsub){SYNC.unsub();SYNC.unsub=null;}clearTimeout(SYNC.timer);}
+function schedulePush(){if(!SYNC.user||!SYNC.unsub||SYNC.applying)return;clearTimeout(SYNC.timer);syncSet('busy');SYNC.timer=setTimeout(()=>pushNow(false),1500);}
+async function pushNow(initial){
+  if(!SYNC.user)return;const ref=SYNC.db.doc(SYNC_DOC);
+  try{
+    const res=await SYNC.db.runTransaction(async tx=>{const cur=await tx.get(ref);const cr=cur.exists?(cur.data().rev||0):0;
+      if(cur.exists&&cr!==SYNC.rev&&!initial)return {conflict:true,rev:cr,data:cur.data()};
+      const nr=cr+1;tx.set(ref,{state:JSON.stringify(syncable()),rev:nr,by:SYNC.user.email||'',cid:SYNC.cid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});return {rev:nr};});
+    if(res.conflict){
+      const take=typeof confirm==='function'&&confirm('The shared setup was changed on another device while you were editing.\n\nOK = load their version here (your latest changes on this device are lost).\nCancel = keep yours and overwrite theirs.');
+      if(take){let st;try{st=JSON.parse(res.data.state);}catch(e){return;}applyRemote(st);SYNC.rev=res.rev;syncSet('on');toast('good','Loaded the newer shared setup');}
+      else{SYNC.rev=res.rev;pushNow(false);}
+      return;}
+    SYNC.rev=res.rev;SYNC.at=new Date();try{localStorage.setItem('rosterSynced','1');}catch(e){}syncSet('on');
+  }catch(e){syncSet('err',e&&e.code==='permission-denied'?'This account is not allowed to use the shared setup.':'Could not save to the cloud. Your changes are safe on this device and will sync when you are online.');}
+}
+function drawSync(){const dlg=$('#syncDlg');if(!dlg)return;dlg.innerHTML='';
+  const f=ce('form');f.method='dialog';const h=ce('h2');h.id='syncDlgT';h.textContent='Sync between devices';f.appendChild(h);
+  if(!SYNC.ready){const p=ce('p','tips');p.style.margin='0';p.textContent=SYNC.msg||'Sync service is loading…';f.appendChild(p);}
+  else if(SYNC.user){
+    const p=ce('p');p.style.margin='0';p.innerHTML='Signed in as <b>'+escH(SYNC.user.email||'')+'</b>.<br>'+(SYNC.status==='on'?'Your setup is saved to the cloud and shows on every device signed in to this account.'+(SYNC.at?' Last synced '+SYNC.at.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.':''):SYNC.status==='err'?'<span style="color:var(--warn)">'+escH(SYNC.msg)+'</span>':'Syncing…');f.appendChild(p);
+    const t=ce('p','tips');t.style.margin='0';t.textContent='Synced: doctors, batches, DAPs, rules, fixed slots, carry-over, hospital and signatory. Not synced: which sections are open, and your Advanced generate options. Generated rosters are not stored; generate again on each device, or export.';f.appendChild(t);
+    const foot=ce('div','foot');const so=ce('button','btn-ghost btn-sm');so.type='button';so.textContent='Sign out';so.onclick=async()=>{try{localStorage.removeItem('rosterSynced');}catch(e){}await SYNC.auth.signOut();dlg.close();};const ok=ce('button','btn-primary');ok.type='submit';ok.textContent='Done';foot.appendChild(so);foot.appendChild(ok);f.appendChild(foot);}
+  else{
+    const fld=(label,el,id)=>{const w=ce('div','fld');const l=ce('label');l.textContent=label;l.htmlFor=id;el.id=id;w.appendChild(l);w.appendChild(el);return w;};
+    const em=ce('input');em.type='email';em.autocomplete='username';em.required=true;const pw=ce('input');pw.type='password';pw.autocomplete='current-password';pw.required=true;
+    f.appendChild(fld('Email',em,'sy-e'));f.appendChild(fld('Password',pw,'sy-p'));
+    const er=ce('p');er.id='syErr';er.setAttribute('role','alert');er.style.cssText='margin:0;color:var(--warn);font-size:13px';f.appendChild(er);
+    const foot=ce('div','foot');const cancel=ce('button','btn-ghost btn-sm');cancel.type='button';cancel.textContent='Cancel';cancel.onclick=()=>dlg.close();const go=ce('button','btn-primary');go.type='submit';go.textContent='Sign in';foot.appendChild(cancel);foot.appendChild(go);f.appendChild(foot);
+    f.addEventListener('submit',async e=>{e.preventDefault();go.disabled=true;er.textContent='';try{await SYNC.auth.signInWithEmailAndPassword(em.value.trim(),pw.value);dlg.close();}catch(x){go.disabled=false;er.textContent=(x&&(x.code==='auth/invalid-credential'||x.code==='auth/wrong-password'||x.code==='auth/user-not-found'||x.code==='auth/invalid-login-credentials'))?'Email or password is not right.':(x&&x.code==='auth/network-request-failed')?'No internet connection.':'Could not sign in.';}});
+  }
+  dlg.appendChild(f);}
+function openSync(){let dlg=$('#syncDlg');if(!dlg){dlg=ce('dialog','sheet');dlg.id='syncDlg';dlg.setAttribute('aria-labelledby','syncDlgT');document.body.appendChild(dlg);dlg.addEventListener('close',()=>{const b=$('#syncBtn');if(b)b.focus();});}drawSync();dlg.showModal();const e=$('#sy-e');if(e)e.focus();}
 function escH(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function msgBlock(kind,title,sub,items,notes){
   showTab('roster');
@@ -1150,7 +1228,7 @@ ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:Obj
 Object.keys(ST.batches||{}).sort().forEach(L=>{if(ST.batchList.indexOf(L)<0&&ST.docs&&ST.docs[L])ST.batchList.push(L);});
 LETTERS=ST.batchList;LETTERS.forEach(L=>{if(!ST.docs[L])ST.docs[L]=[];if(!ST.batches[L])ST.batches[L]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'};});ST.schemaV=3;persist();initControls();toast('good','Setup loaded.');}catch(e){toast('warn','Could not read that file.');}};fr.readAsText(file);}
 window.addEventListener('DOMContentLoaded',()=>{
-  initControls();wireTabs();getHighs().catch(()=>{});
+  initControls();wireTabs();syncInit();getHighs().catch(()=>{});
   $('#genBtn').onclick=()=>generate();$('#regenBtn').onclick=()=>generate();
   const _recalcS=()=>{const a=[];document.querySelectorAll('.genS').forEach(c=>{if(c.checked)a.push(+c.value);});ST.genSlotsSel=a;persist();advBadge();};document.querySelectorAll('.genS').forEach(c=>{c.checked=((ST.genSlotsSel||[]).indexOf(+c.value)>=0);c.onchange=_recalcS;});const _gw=$('#genWk');if(_gw){_gw.checked=!!ST.genWeekendOnly;_gw.onchange=()=>{ST.genWeekendOnly=_gw.checked;persist();advBadge();};}advBadge();
   const _gd=$('#genDap');if(_gd){_gd.checked=ST.genDap!==false;_gd.onchange=()=>{ST.genDap=_gd.checked;persist();};}

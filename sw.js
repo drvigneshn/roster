@@ -1,10 +1,13 @@
 // Offline cache for the Duty Roster Generator. Bump CACHE on every release so installed apps update.
-const CACHE = 'roster-v1.4.2';
+const CACHE = 'roster-v1.5.0';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png'];
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
   'https://cdn.jsdelivr.net/npm/highs@1.14.2/build/highs.js',
-  'https://cdn.jsdelivr.net/npm/highs@1.14.2/build/highs.wasm'
+  'https://cdn.jsdelivr.net/npm/highs@1.14.2/build/highs.wasm',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(async c => {
@@ -27,7 +30,7 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match('index.html')));
     return;
   }
-  if (url.origin === location.origin || url.hostname === 'cdn.jsdelivr.net') {
+  if (url.origin === location.origin || url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'www.gstatic.com') {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
       if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
       return r;

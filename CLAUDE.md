@@ -24,3 +24,12 @@ Libraries load from jsDelivr (exceljs, highs).
 - **5b. Fixed slots** (`ST.fixed = [{d:'12', s:['Name1','','Name3']}]`): pins doctors to a date and a
   position; `buildLP`/`buildElastic` force those x=1 (overriding off-days/weekend rule),
   `assignPositions` places them first and fills the rest around them.
+
+## Cloud sync (optional, Firebase)
+- Off until `FIREBASE_CFG` in `index.html` is set (public web config of a **separate** Firebase project,
+  not code-blue-companion). Shared doc `rosterSetups/shared` = `{state, rev, by, cid, updatedAt}`.
+- Email/password sign-in only (users are created in the Firebase console; no sign-up UI). Security rules
+  live in the console and allow only the named emails. **Never commit emails or passwords here (public repo).**
+- Flow: `persist()` -> debounced `pushNow` (transaction checks `rev`; conflict asks which version wins);
+  `onSnapshot` applies other devices' changes via `applyRemote`. UI-only keys in `SYNC_SKIP` are not synced.
+- Test without Firebase by mocking `window.firebase` (see audit scripts in the session notes).
