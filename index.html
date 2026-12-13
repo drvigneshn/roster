@@ -161,7 +161,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <h1>Duty Roster Generator</h1>
     <p><span id="hospHdr">Kanchi Kamakoti Childs Trust Hospital</span> &middot; seniority-aware monthly duty scheduler</p>
   </div>
-  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.4.0</span></div>
+  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.4.1</span></div>
 </header>
 <div class="wrap">
 <nav class="tabs noprint" role="tablist" aria-label="Roster steps">
@@ -321,17 +321,19 @@ const SPECIAL_ACTS=[['no_sun','no Sundays'],['no_sat','no Saturdays'],['no_wknd'
 function slotInfo(code,rank){if(code==='any'||!code)return{band:rank,top3:true};const b=SLOTBAND[code]||rank;return{band:b,top3:b<=3};}
 
 function defaultState(){
+  // sample setup: solves fully in every month except February (28 days < 200 duties / 7 per day)
+  const _t=new Date(),_nx=new Date(_t.getFullYear(),_t.getMonth()+1,1);
   return {
-    year:2026, month:8, holidays:'', notes:'', special:[], carry:{}, prevLast:[], prevPrev:[], open:{}, schemaV:3, icu:{picu:[],nicu:[],exempt:[]}, signName:'Dr. Janani Sankar', signTitle:'Medical Director',
+    year:_nx.getFullYear(), month:_nx.getMonth()+1, holidays:'', notes:'', special:[], carry:{}, prevLast:[], prevPrev:[], open:{}, schemaV:3, icu:{picu:['Hareesh','Nissi'],nicu:['Sridhar','Souwjaniyaa'],exempt:['Sumaiyabarveen']}, signName:'Dr. Janani Sankar', signTitle:'Medical Director',
     slots:{0:[5,7],1:[5,7],2:[5,7],3:[5,7],4:[5,7],5:[5,7],6:[5,7]},
     batches:{
-      A:{label:'A - 2023 Pri DNB',duties:5,rule:'sun_only',min:'',cap:1,slot:'1',gap:'d2'},
-      B:{label:'B - 2024 Sec DNB',duties:5,rule:'sat_only',min:0,cap:1,slot:'1-2',gap:'d2'},
-      C:{label:'C - 2025 Sec DNB',duties:6,rule:'both',min:'',cap:'',slot:'1-3',gap:'d2'},
+      A:{label:'A - 2023 Pri DNB',duties:5,rule:'flex',min:'',cap:1,slot:'1',gap:'d2'},
+      B:{label:'B - 2024 Sec DNB',duties:4,rule:'flex',min:0,cap:1,slot:'1-2',gap:'d2'},
+      C:{label:'C - 2025 Sec DNB',duties:5,rule:'both',min:'',cap:'',slot:'1-3',gap:'d2'},
       D:{label:'D - 2024 DCH',duties:6,rule:'both',min:'',cap:'',slot:'2-4',gap:'d2'},
-      E:{label:'E - 2024 Pri DNB',duties:6,rule:'both',min:0,cap:'',slot:'3-4',gap:'d2'},
+      E:{label:'E - 2024 Pri DNB',duties:6,rule:'both',min:0,cap:'',slot:'3-5',gap:'d2'},
       F:{label:'F - 2025 Pri DNB',duties:8,rule:'both',min:0,cap:'',slot:'4-7',gap:'d2'},
-      G:{label:'G - 2026 Sec DNB',duties:7,rule:'both',min:0,cap:'',slot:'5-7',gap:'d2'}
+      G:{label:'G - 2026 Sec DNB',duties:7,rule:'flex',min:0,cap:'',slot:'5-7',gap:'d2'}
     },
     docs:{
       A:[{n:'Vignesh'},{n:'Anand'},{n:'Anirudh'},{n:'Varshini'},{n:'Surabhi'},{n:'Maheswari'}],
