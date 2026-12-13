@@ -73,7 +73,13 @@ th{background:var(--blue);color:#fff;font-size:12px}
 .ok{background:#e2efda;color:#375623}
 .bad{background:#f9d6d2;color:#8a2820}
 .hide{display:none}
-.msg{padding:10px 12px;border-radius:var(--r-md);margin-bottom:12px;font-size:13px;white-space:pre-line}
+.msg{padding:12px 14px;border-radius:var(--r-md);margin-bottom:12px;font-size:13px;white-space:pre-line;line-height:1.45}
+.msg .msglist,.msg details{white-space:normal}
+.msgtitle{font-weight:bold;font-size:var(--fs-md);margin-bottom:2px}
+.msglist{margin:6px 0 0;padding-left:18px;columns:2 220px;column-gap:24px}
+.msglist li{break-inside:avoid;margin:1px 0}
+.msg details summary{cursor:pointer;font-weight:600;margin-top:4px}
+.msgnote{margin:8px 0 0}
 .msg.good{background:#e2efda;color:#375623;border:1px solid #a9d18e}
 .msg.warn{background:#fdecea;color:#8a2820;border:1px solid #f0a9a0}
 .slotcfg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -128,7 +134,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <h1>Duty Roster Generator</h1>
     <p>Kanchi Kamakoti Childs Trust Hospital &middot; seniority-aware monthly duty scheduler</p>
   </div>
-  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.3.0</span></div>
+  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.3.1</span></div>
 </header>
 <div class="wrap">
 
@@ -908,10 +914,7 @@ async function generate(){
       const r={roster,days:e.days,sats:e.sats,sunh:e.sunh,extras:[],dap:{}};assignPositions(cfg,r);fillDaps(cfg,r,highs);
       const issues=verify(r,cfg);LAST={cfg,r,issues};render(cfg,r,issues);
       buildSlotCalc();const fx=diagnose(cfg,highs).replace(/\n/g,' ');
-      let msg='\u26a0 Best-effort roster shown \u2014 couldn\u2019t satisfy every rule (DAPs still filled). ';
-      if(issues.list.length)msg+=issues.list.length+' unmet item(s) in red: '+issues.list.slice(0,10).join('  \u2022  ')+(issues.list.length>10?'  \u2022 …+'+(issues.list.length-10):'')+'. ';
-      msg+='To make it fully valid: '+fx;
-      showMsg('warn',msg);return;
+      msgBlock('warn','Best-effort roster \u2014 some rules couldn\u2019t be met',issues.list.length?issues.list.length+' item(s) are marked in red on the roster. DAPs were still filled.':'DAPs were still filled.',issues.list,[['To make it fully valid',fx]]);return;
     }
     const roster={};m.days.forEach(d=>roster[d]=[]);
     for(const n of m.names)for(const d of m.allowed[n]){const col=sol.Columns[m.V(n,d)];if(col&&col.Primal>0.5)roster[d].push(n);}
@@ -922,13 +925,22 @@ async function generate(){
     assignPositions(cfg,r);
     const issues=verify(r,cfg);LAST={cfg,r,issues};render(cfg,r,issues);
     if(ST.autoCarry&&extras.length){extras.forEach(n=>{ST.carry[n]=(ST.carry[n]||0)+1;});persist();buildCarry();}
-    let msg=issues.list.length===0?'Roster generated — all rules satisfied.':issues.list.length+' item(s) flagged (red): '+issues.list.slice(0,10).join('  •  ')+(issues.list.length>10?'  • …+'+(issues.list.length-10)+' more':'');
-    if(extras.length)msg+=' Short on weekend cover, so an extra weekend duty (2nd Sunday) went to: '+extras.join(', ')+'. Add them to carry-over so next month favours others.';
-    const _ov=Object.keys(r.overflow||{});if(_ov.length){let _ovd=0;Object.values(r.overflow).forEach(v=>_ovd+=v);msg+=' '+_ovd+' duty-slot(s) fell to seniors/mids because juniors ran out on busy days (red in Slots). To reduce: move a couple more mid-batch doctors (C/D/E) to PICU/NICU, drop the daily max by 1, or add junior doctors.';}
-    showMsg((issues.list.length===0&&!_ov.length)?'good':'warn',msg);
+    const notes=[];
+    if(extras.length)notes.push(['Extra weekend duty','Short on weekend cover, so a 2nd Sunday went to '+extras.join(', ')+'. Add them to carry-over (section 8) so next month favours others.']);
+    const _ov=Object.keys(r.overflow||{});if(_ov.length){let _ovd=0;Object.values(r.overflow).forEach(v=>_ovd+=v);notes.push(['Below usual slot',_ovd+' duty slot(s) went to seniors/mids because juniors ran out on busy days (red in the Slots column). To reduce: move a couple more mid-batch doctors to PICU/NICU, drop the daily max by 1, or add junior doctors.']);}
+    const ok=issues.list.length===0&&!_ov.length;
+    msgBlock(ok&&!extras.length?'good':'warn',issues.list.length===0?'Roster generated \u2014 all rules satisfied':'Roster generated \u2014 '+issues.list.length+' item(s) to review',issues.list.length?'Marked in red on the roster and in the summary.':'',issues.list,notes);
   }finally{setBusy(false);const mm=$('#msg');if(mm&&mm.scrollIntoView)mm.scrollIntoView({behavior:'smooth',block:'start'});}},30);
 }
 function setBusy(on){['#genBtn','#regenBtn'].forEach(id=>{const b=$(id);if(!b)return;b.disabled=on;if(on){b.dataset.lbl=b.innerHTML;b.innerHTML='Solving\u2026';}else if(b.dataset.lbl){b.innerHTML=b.dataset.lbl;}});const m=$('#msg');if(m)m.setAttribute('aria-busy',on?'true':'false');}
+function escH(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function msgBlock(kind,title,sub,items,notes){
+  let h='<div class="msg '+(kind==='good'?'good':'warn')+'"><div class="msgtitle">'+escH(title)+'</div>';
+  if(sub)h+='<div>'+escH(sub)+'</div>';
+  if(items&&items.length){const show=items.slice(0,6),more=items.slice(6);h+='<ul class="msglist">'+show.map(x=>'<li>'+escH(x)+'</li>').join('')+'</ul>';if(more.length)h+='<details><summary>'+more.length+' more</summary><ul class="msglist">'+more.map(x=>'<li>'+escH(x)+'</li>').join('')+'</ul></details>';}
+  (notes||[]).forEach(n=>{h+='<p class="msgnote"><b>'+escH(n[0])+':</b> '+escH(n[1])+'</p>';});
+  $('#msg').innerHTML=h+'</div>';
+}
 function showMsg(kind,txt){$('#msg').innerHTML='<div class="msg '+(kind==='good'?'good':'warn')+'">'+txt+'</div>';}
 function render(cfg,r,issues){
   $('#resultCard').classList.remove('hide');$('#resultTitle').textContent='Roster — '+MONTHS[cfg.month-1]+' '+cfg.year;
