@@ -11,41 +11,52 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/highs@1.14.2/build/highs.js"></script>
 <style>
-:root{--blue:#1f4e79;--blue2:#2e75b6;--green:#548235;--ink:#222;--line:#d5dbe3;--bg:#f4f6f9;--sat:#fff2cc;--sun:#fce4d6;--warn:#c0392b;}
+:root{--blue:#1f4e79;--blue2:#2a6aa6;--green:#548235;--ink:#1d2330;--muted:#5b6573;--line:#d5dbe3;--bg:#f4f6f9;--surface:#fff;--sat:#fff2cc;--sun:#fce4d6;--warn:#c0392b;--focus:#2a6aa6;--r-sm:4px;--r-md:6px;--r-lg:10px;--fs-xs:11px;--fs-sm:12px;--fs-md:14px;--fs-lg:16px;--fs-xl:20px;}
 *{box-sizing:border-box}
-body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);margin:0;background:var(--bg);font-size:14px}
-header{background:var(--blue);color:#fff;padding:14px 20px}
-header h1{margin:0;font-size:20px}
-header p{margin:4px 0 0;font-size:13px;opacity:.85}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--ink);margin:0;background:var(--bg);font-size:var(--fs-md);-webkit-text-size-adjust:100%}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+button:disabled{opacity:.55;cursor:progress}
+header{background:var(--blue);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font-size:var(--fs-xl)}
+header p{margin:4px 0 0;font-size:13px;opacity:.9}
+header .credit{text-align:right;font-size:var(--fs-sm);line-height:1.5;opacity:.9}
 .wrap{max-width:1180px;margin:0 auto;padding:18px}
-.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
-.card h2{margin:0 0 12px;font-size:16px;color:var(--blue);border-bottom:2px solid var(--blue2);padding-bottom:6px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:var(--fs-lg);color:var(--blue);border-bottom:1px solid var(--line);padding-bottom:8px}
 .row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
 .fld{display:flex;flex-direction:column;gap:4px}
-.fld label{font-size:12px;font-weight:bold;color:#555}
-select,input[type=text],input[type=number]{padding:7px 8px;border:1px solid var(--line);border-radius:5px;font-size:14px;font-family:inherit}
+.fld label{font-size:var(--fs-sm);font-weight:bold;color:var(--muted)}
+select,input[type=text],input[type=number],textarea{padding:7px 8px;border:1px solid #c3ccd8;border-radius:var(--r-md);font-size:var(--fs-md);font-family:inherit;background:#fff;color:var(--ink)}
 input[type=text]{min-width:80px}
-button{cursor:pointer;border:none;border-radius:6px;padding:9px 16px;font-size:14px;font-weight:bold;font-family:inherit}
+button{cursor:pointer;border:none;border-radius:var(--r-md);padding:9px 16px;font-size:var(--fs-md);font-weight:bold;font-family:inherit;transition:background-color .12s,box-shadow .12s}
 .btn-primary{background:var(--blue);color:#fff}
 .btn-primary:hover{background:#163a5a}
 .btn-2{background:var(--blue2);color:#fff}
+.btn-2:hover{background:#225789}
 .btn-ghost{background:#eef1f5;color:var(--blue)}
-.btn-sm{padding:5px 10px;font-size:12px}
+.btn-ghost:hover{background:#e1e7ef}
+.btn-sm{padding:6px 10px;font-size:var(--fs-sm)}
+.iconbtn{background:transparent;color:inherit;padding:0;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-sm);font-size:14px;line-height:1}
+.iconbtn:hover{background:rgba(255,255,255,.2)}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;margin:2px;font-size:var(--fs-sm);font-weight:600;background:#e6f0fb;color:var(--blue)}
+.chip:hover{filter:brightness(.95)}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%}
 th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 th{background:var(--blue);color:#fff;font-size:12px}
-.batchtag{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:4px;color:#fff;font-weight:bold;font-size:12px}
-.tips{font-size:12px;color:#666;margin:6px 0 0}
+.batchtag{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:var(--r-sm);color:#fff;font-weight:bold;font-size:12px}
+.tips{font-size:var(--fs-sm);color:var(--muted);margin:8px 0 0;line-height:1.45;max-width:80ch}
 .doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
-.docrow{display:flex;gap:5px;align-items:center;background:#fafbfc;border:1px solid var(--line);border-radius:5px;padding:5px 7px}
+.docrow{display:flex;gap:5px;align-items:center;background:#fafbfc;border:1px solid var(--line);border-radius:var(--r-md);padding:5px 7px}
 .docrow input,.docrow select{padding:5px 6px;font-size:12px}
 .docrow select{min-width:0}
 .docrow input.nm{flex:1.3;min-width:60px}
 .docrow input.un{min-width:0}
-.docrow .x{background:#f4dede;color:#a33;border-radius:4px;padding:2px 7px;cursor:pointer;font-weight:bold}
-.batchblock{border:1px solid var(--line);border-radius:6px;margin-bottom:10px}
-.batchhdr{display:flex;align-items:center;gap:10px;padding:8px 10px;color:#fff;font-weight:bold;border-radius:6px 6px 0 0}
-.batchhdr select,.batchhdr input{border:none;border-radius:4px;padding:4px}
+.x{background:#f4dede;color:#a33;border-radius:var(--r-sm);padding:0;width:24px;height:24px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:bold;font-size:14px;line-height:1}
+.x:hover{background:#ecc6c6}
+.batchblock{border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:10px}
+.batchhdr{display:flex;align-items:center;gap:10px;padding:8px 10px;color:#fff;font-weight:bold;border-radius:var(--r-md) var(--r-md) 0 0}
+.batchhdr select,.batchhdr input{border:none;border-radius:var(--r-sm);padding:4px 6px;min-height:28px}
 .batchbody{padding:8px;display:flex;flex-direction:column;gap:5px}
 .cal{width:100%;table-layout:fixed}
 .cal th{background:var(--blue);text-align:center}
@@ -58,64 +69,85 @@ th{background:var(--blue);color:#fff;font-size:12px}
 .cal .muted{background:#f7f8fa}
 .slot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .conflict{background:#f9d0cd !important;outline:2px solid var(--warn)}
-.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:bold}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:bold}
 .ok{background:#e2efda;color:#375623}
 .bad{background:#f9d6d2;color:#8a2820}
 .hide{display:none}
-.msg{padding:10px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;white-space:pre-line}
+.msg{padding:10px 12px;border-radius:var(--r-md);margin-bottom:12px;font-size:13px;white-space:pre-line}
 .msg.good{background:#e2efda;color:#375623;border:1px solid #a9d18e}
 .msg.warn{background:#fdecea;color:#8a2820;border:1px solid #f0a9a0}
 .slotcfg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .slotcfg .d{text-align:center}
 .slotcfg .d label{font-size:11px}
 .slotcfg .d input{width:34px;text-align:center;padding:4px 2px}
-.legend{font-size:11px;color:#666}
+.legend{font-size:var(--fs-xs);color:var(--muted);font-weight:normal}
 .cal .dapname{font-weight:bold;text-align:center;color:#111;margin:1px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal .slot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media print{@page{size:A4 landscape;margin:6mm}header,.noprint,#msg,.rostercredit,.addslot,.delslot{display:none !important}.wrap{padding:0;max-width:none}.card{border:none;padding:0;margin:0}body{background:#fff}body.roster-only #summaryWrap{display:none}.cal .sat,.cal .sun{background:#fff !important}.cal .sun .dn{color:#000}.cal tr{page-break-inside:avoid}#calendar{margin:0 auto}.cal td{font-size:13px;height:auto;padding:2px 3px;vertical-align:top}.cal th{font-size:11px;padding:2px}.cal .dn{font-size:12px}.cal .dhead{margin-bottom:1px;padding-bottom:1px}.cal .dapname{font-size:11px;margin:0}.slot{font-size:13px;line-height:1.2}.sigblock{margin-top:6px !important}#summary th,#summary td{font-size:11.5px}}
+@media (max-width:700px){
+  .wrap{padding:10px}
+  .card{padding:12px}
+  header{padding:12px 14px}
+  header .credit{text-align:left}
+  .slotcfg{grid-template-columns:repeat(4,1fr)}
+  .batchbody .docrow{flex-wrap:wrap}
+  .batchbody .docrow>*{flex:1 1 28% !important;min-width:0}
+  .batchbody .docrow>input.nm{flex:1 1 calc(100% - 40px) !important}
+  .batchbody .docrow>.x{flex:0 0 auto !important}
+  .batchbody .dochead{display:none !important}
+  #calendar .cal{min-width:760px}
+}
+@media (pointer:coarse),(max-width:700px){
+  select,input[type=text],input[type=number],button{min-height:44px}
+  .btn-sm{min-height:44px}
+  .x,.iconbtn{min-width:44px;min-height:44px}
+  .chip{min-height:44px;padding:0 14px}
+  input[type=checkbox]{width:22px;height:22px}
+}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
+@media print{@page{size:A4 landscape;margin:6mm}header,.noprint,#msg,.rostercredit,.addslot,.delslot{display:none !important}.wrap{padding:0;max-width:none}.card{border:none;padding:0;margin:0}body{background:#fff}body.roster-only #summaryWrap{display:none}.cal .sat,.cal .sun{background:#fff !important}.cal .sun .dn{color:#000}.cal tr{page-break-inside:avoid}#calendar{margin:0 auto}.cal td{font-size:13px;height:auto;padding:2px 3px;vertical-align:top}.cal th{font-size:11px;padding:2px}.cal .dn{font-size:12px}.cal .dhead{margin-bottom:1px;padding-bottom:1px}.cal .dapname{font-size:11px;margin:0}.slot{font-size:13px;line-height:1.2}#calendar .cal{min-width:0}.scrollx{overflow:visible}.sigblock{margin-top:6px !important}#summary th,#summary td{font-size:11.5px}}
 </style>
 </head>
 <body>
-<header style="display:flex;justify-content:space-between;align-items:center;gap:16px">
+<header>
   <div>
     <h1>Duty Roster Generator</h1>
     <p>Kanchi Kamakoti Childs Trust Hospital &middot; seniority-aware monthly duty scheduler</p>
   </div>
-  <div style="text-align:right;font-size:12px;line-height:1.5;opacity:.9">Created by Dr Vignesh N<br>Dedicated to KKCTH<br><span style="font-size:10px;opacity:.7">Build 2026-08-19 · v30 (day-type diagnostic grid)</span></div>
+  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.2.0</span></div>
 </header>
 <div class="wrap">
 
   <div class="card noprint">
     <h2>1. Month and global settings</h2>
     <div class="row">
-      <div class="fld"><label>Year</label><select id="year"></select></div>
-      <div class="fld"><label>Month</label><select id="month"></select></div>
-      <div class="fld"><label>Govt holidays (dates, comma-sep)</label><input type="text" id="holidays" placeholder="e.g. 15, 28"></div>
-      <div class="fld"><label>Signatory name</label><input type="text" id="signName" style="min-width:150px"></div>
-      <div class="fld"><label>Signatory title</label><input type="text" id="signTitle" style="min-width:130px"></div>
+      <div class="fld"><label for="year">Year</label><select id="year"></select></div>
+      <div class="fld"><label for="month">Month</label><select id="month"></select></div>
+      <div class="fld"><label for="holidays">Govt holidays (dates, comma-sep)</label><input type="text" id="holidays" placeholder="e.g. 15, 28"></div>
+      <div class="fld"><label for="signName">Signatory name</label><input type="text" id="signName" style="min-width:150px"></div>
+      <div class="fld"><label for="signTitle">Signatory title</label><input type="text" id="signTitle" style="min-width:130px"></div>
     </div>
-    <p class="tips">Slots per weekday (min&ndash;max people on duty). Min gap and extra-weekend are now set per batch/person; extras are added automatically when short.</p>
+    <p class="tips">People on duty each weekday (minimum&nbsp;&ndash;&nbsp;maximum).</p>
     <div class="slotcfg" id="slotcfg"></div>
   </div>
 
   <div class="card noprint">
-    <h2>2. Batches and doctors for the month <span class="legend">(click a batch to open and change individual people)</span></h2>
+    <h2>2. Batches and doctors for the month</h2>
     <div id="batchdoc"></div>
-    <p class="tips">Each batch row holds the defaults. Open a batch to see its doctors; every cell defaults to &ldquo;batch default&rdquo; &mdash; change only the people who differ. &ldquo;any (free)&rdquo; on any dropdown = no preference, chosen freely.</p>
+    <p class="tips">Each batch row sets the defaults. Open a batch and change only the people who differ. &ldquo;any (free)&rdquo; means no preference.</p>
   </div>
 
   <div class="card noprint">
     <h2>Slot availability <span class="legend">(supply vs. seats for each call slot)</span></h2>
     <button class="btn-ghost btn-sm" id="calcBtn">&#128200; Compute slot availability</button>
-    <div id="slotcalc" style="margin-top:10px"></div>
-    <p class="tips">Each call slot is one seat per day. A seniority tier (all batches capped at &le; a call) must fit inside those calls: their total duties must be &le; (call number &times; days in month). Overflow means some will drop below their slot.</p>
+    <div id="slotcalc" class="scrollx" style="margin-top:10px"></div>
+    <p class="tips">Checks, before you generate, that each seniority tier has enough seats. &ldquo;Over&rdquo; means some doctors will have to sit below their usual slot.</p>
   </div>
 
   <div class="card noprint">
     <h2>3. Duty assistants (DAP) <span class="legend">(one per day, shown at the top of each day)</span></h2>
     <div id="dap"></div>
     <button class="btn-ghost btn-sm" id="addDap" style="margin-top:8px">+ add DAP</button>
-    <p class="tips">Set a target duties/month (optional) and tick the days each assistant covers &mdash; specific weekdays (e.g. only Wed), odd/even dates, and ≤1 or no Saturday/Sunday. Options combine. The solver puts exactly one available DAP per day, honours the limits, and aims for each target.</p>
+    <p class="tips">Tick the days each assistant can cover (weekdays, odd/even dates, Saturday/Sunday limits) and optionally a monthly target. One DAP is placed per day.</p>
   </div>
 
   <div class="card noprint">
@@ -126,21 +158,21 @@ th{background:var(--blue);color:#fff;font-size:12px}
   <div class="card noprint">
     <h2>PICU / NICU / Exemptions <span class="legend">(named only &mdash; removed from the duty roster this month)</span></h2>
     <div id="icu"></div>
-    <p class="tips">Pick doctors from the main list posted to PICU/NICU or on exemption (exam / study leave) this month. They are taken out of the duty pool (no duties) and shown as a separate list on the roster.</p>
+    <p class="tips">People listed here get no duties this month and are shown separately on the roster.</p>
   </div>
 
   <div class="card noprint">
     <h2>5. Monthly special instructions <span class="legend">(this month only)</span></h2>
     <div id="special"></div>
     <button class="btn-ghost btn-sm" id="addRule" style="margin-top:8px">+ add rule</button>
-    <div class="fld" style="margin-top:8px"><label>Notes (shown on the roster, not enforced)</label><textarea id="notes" rows="2" style="width:100%;font-family:inherit;padding:7px;border:1px solid var(--line);border-radius:5px"></textarea></div>
+    <div class="fld" style="margin-top:8px"><label for="notes">Notes (printed on the roster, not enforced)</label><textarea id="notes" rows="2" style="width:100%"></textarea></div>
   </div>
 
   <div class="card noprint">
     <h2>5b. Fixed slots <span class="legend">(put these people in these places first &mdash; the generator fills the rest around them)</span></h2>
     <div id="fixed"></div>
     <button class="btn-ghost btn-sm" id="addFixed" style="margin-top:8px">+ add fixed day</button>
-    <p class="tips">Pick a date, then choose who goes in slot 1, slot 2 and so on. Leave a slot blank to let the generator fill it. Fixed duties count towards each person&rsquo;s monthly total, and they override that person&rsquo;s off-days and weekend rule for that date. If a fixed list can&rsquo;t fit with the other rules, you get a best-effort roster with the clash shown in red.</p>
+    <p class="tips">Leave a slot on &ldquo;auto&rdquo; to let the generator fill it. Fixed duties count towards each person&rsquo;s total and override their off-days and weekend rule for that date.</p>
   </div>
 
   <div class="card noprint">
@@ -167,12 +199,12 @@ th{background:var(--blue);color:#fff;font-size:12px}
       <div class="row">
         <button class="btn-ghost btn-sm" id="saveCfg">Save setup (file)</button>
         <button class="btn-ghost btn-sm" id="loadCfgBtn">Load setup (file)</button>
-        <input type="file" id="loadCfg" class="hide" accept=".json">
+        <input type="file" id="loadCfg" class="hide" accept=".json" aria-label="Setup file">
       </div>
     </div>
   </div>
 
-  <div id="msg"></div>
+  <div id="msg" role="status" aria-live="polite"></div>
 
   <div class="card hide" id="resultCard">
     <div class="row noprint" style="justify-content:space-between;margin-bottom:10px">
@@ -185,10 +217,10 @@ th{background:var(--blue);color:#fff;font-size:12px}
         <button class="btn-ghost btn-sm" id="regenBtn">&#8635; Try another arrangement</button>
       </div>
     </div>
-    <div id="calendar"></div>
+    <div id="calendar" class="scrollx"></div>
     <div id="summaryWrap">
       <h2 style="margin-top:18px">Summary</h2>
-      <div id="summary"></div>
+      <div id="summary" class="scrollx"></div>
     </div>
   </div>
 
@@ -198,7 +230,7 @@ th{background:var(--blue);color:#fff;font-size:12px}
 const $=s=>document.querySelector(s), ce=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e;};
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DOW=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
-const BCOLOR={A:'#1f4e79',B:'#2e75b6',C:'#548235',D:'#b06a00',E:'#7f7f7f',F:'#8e44ad',G:'#e67e22',H:'#16a085',I:'#c0392b',J:'#2c3e50'};
+const BCOLOR={A:'#1f4e79',B:'#2a6aa6',C:'#548235',D:'#975a00',E:'#646b73',F:'#8e44ad',G:'#b35400',H:'#0f7a65',I:'#c0392b',J:'#2c3e50'};
 let LETTERS=['A','B','C','D','E','F','G'];
 const HIGHS_CDN='https://cdn.jsdelivr.net/npm/highs@1.14.2/build/';
 const WDCOLS=[{i:1,n:'Mon'},{i:2,n:'Tue'},{i:3,n:'Wed'},{i:4,n:'Thu'},{i:5,n:'Fri'},{i:6,n:'Sat'},{i:0,n:'Sun'}];
@@ -243,8 +275,8 @@ if(!ST)ST=defaultState();
 ST.special=ST.special||[]; ST.notes=ST.notes||''; ST.carry=ST.carry||{}; ST.prevLast=ST.prevLast||[]; ST.prevPrev=ST.prevPrev||[]; ST.open=ST.open||{}; ST.icu=ST.icu||{picu:[],nicu:[]}; ST.icu.picu=ST.icu.picu||[]; ST.icu.nicu=ST.icu.nicu||[]; ST.icu.exempt=ST.icu.exempt||[]; ST.signName=ST.signName||'Dr. Janani Sankar'; ST.signTitle=ST.signTitle||'Medical Director';
 ST.daps=(ST.daps||[]).map(p=>({n:p.n||'',duties:(p.duties!=null?p.duties:''),days:(Array.isArray(p.days)&&p.days.length===7)?p.days:[true,true,true,true,true,true,true],odd:!!p.odd,even:!!p.even,sat:p.sat||'',sun:p.sun||'',gap:(p.gap!=null&&p.gap!=='')?String(p.gap):'4',u:p.u||'',p:p.p||''}));
 if(!ST.dapDef4){ST.daps.forEach(p=>{if(!p.gap||p.gap==='3')p.gap='4';});ST.dapDef4=1;}
-ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:['A','B','C','D','E'];
-['F','G','H'].forEach(L=>{if(ST.batchList.indexOf(L)<0)ST.batchList.push(L);});
+ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:Object.keys(ST.batches||{}).sort();
+Object.keys(ST.batches||{}).sort().forEach(L=>{if(ST.batchList.indexOf(L)<0&&ST.docs&&ST.docs[L])ST.batchList.push(L);});
 LETTERS=ST.batchList;
 LETTERS.forEach(L=>{ if(!ST.docs[L])ST.docs[L]=[]; ST.docs[L]=ST.docs[L].map(d=>({n:d.n||'',r:d.r||'',u:d.u||'',q:d.q||'',slot:d.slot||'',gap:d.gap||'',p:d.p||''})); if(!ST.batches[L])ST.batches[L]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'}; });
 if(ST.schemaV!==3){ // migrate v1/v2 numeric slot + global gap -> v3
@@ -257,7 +289,7 @@ function persist(){try{localStorage.setItem('rosterState7',JSON.stringify(ST));}
 function normalizeST(){
   ST.special=ST.special||[];ST.notes=ST.notes||'';ST.carry=ST.carry||{};ST.prevLast=ST.prevLast||[];ST.prevPrev=ST.prevPrev||[];ST.open=ST.open||{};
   ST.icu=ST.icu||{picu:[],nicu:[]};ST.icu.picu=ST.icu.picu||[];ST.icu.nicu=ST.icu.nicu||[];ST.icu.exempt=ST.icu.exempt||[];ST.signName=ST.signName||'Dr. Janani Sankar';ST.signTitle=ST.signTitle||'Medical Director';
-  ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:['A','B','C','D','E'];
+  ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:Object.keys(ST.batches||{}).sort();
   LETTERS=ST.batchList;
   LETTERS.forEach(L=>{ST.docs[L]=(ST.docs[L]||[]).map(d=>({n:d.n||'',r:d.r||'',u:d.u||'',q:d.q||'',slot:d.slot||'',gap:d.gap||'',p:d.p||''}));if(!ST.batches[L])ST.batches[L]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'};});
   ST.daps=(ST.daps||[]).map(p=>({n:p.n||'',duties:(p.duties!=null?p.duties:''),days:(Array.isArray(p.days)&&p.days.length===7)?p.days:[true,true,true,true,true,true,true],odd:!!p.odd,even:!!p.even,sat:p.sat||'',sun:p.sun||'',gap:(p.gap!=null&&p.gap!=='')?String(p.gap):'4',u:p.u||'',p:p.p||''}));
@@ -277,8 +309,8 @@ function initControls(){
   const _stt=$('#signTitle');if(_stt){_stt.value=ST.signTitle||'Medical Director';_stt.onchange=e=>{ST.signTitle=e.target.value;persist();};}
   const sc=$('#slotcfg');sc.innerHTML='';
   WDCOLS.forEach(c=>{const d=ce('div','d');const lab=ce('label');lab.textContent=c.n;d.appendChild(lab);d.appendChild(ce('br'));
-    const mn=ce('input');mn.type='number';mn.min=0;mn.value=ST.slots[c.i][0];mn.title='min';
-    const mx=ce('input');mx.type='number';mx.min=0;mx.value=ST.slots[c.i][1];mx.title='max';
+    const mn=ce('input');mn.type='number';mn.min=0;mn.value=ST.slots[c.i][0];mn.title='min';mn.setAttribute('aria-label',c.n+' minimum on duty');
+    const mx=ce('input');mx.type='number';mx.min=0;mx.value=ST.slots[c.i][1];mx.title='max';mx.setAttribute('aria-label',c.n+' maximum on duty');
     mn.onchange=()=>{ST.slots[c.i][0]=+mn.value;persist();};mx.onchange=()=>{ST.slots[c.i][1]=+mx.value;persist();};
     d.appendChild(mn);d.appendChild(document.createTextNode(' '));d.appendChild(mx);sc.appendChild(d);});
   buildBatchDoc();buildDapUI();buildPrev();buildSpecial();buildCarry();
@@ -289,11 +321,11 @@ function buildBatchDoc(){
   LETTERS.forEach(L=>{
     const b=ST.batches[L];const block=ce('div','batchblock');
     const hdr=ce('div','batchhdr');hdr.style.background=BCOLOR[L];hdr.style.flexWrap='wrap';
-    const chev=ce('span');chev.textContent=ST.open[L]?'▾':'▸';chev.style.cssText='cursor:pointer;width:14px';chev.onclick=()=>{ST.open[L]=!ST.open[L];persist();buildBatchDoc();};
+    const chev=ce('button','iconbtn');chev.type='button';chev.textContent=ST.open[L]?'▾':'▸';chev.setAttribute('aria-expanded',ST.open[L]?'true':'false');chev.setAttribute('aria-label',(ST.open[L]?'Collapse':'Expand')+' batch '+(b.label||L));chev.onclick=()=>{ST.open[L]=!ST.open[L];persist();buildBatchDoc();};
     const tag=ce('span','batchtag');tag.style.background='rgba(255,255,255,.25)';tag.textContent=L;
     hdr.appendChild(chev);hdr.appendChild(tag);
-    const lbl=ce('input');lbl.type='text';lbl.value=b.label||L;lbl.title='Batch name (rename)';lbl.style.cssText='width:96px;font-size:11px;font-weight:bold';lbl.onchange=()=>{b.label=lbl.value;persist();};hdr.appendChild(lbl);
-    const wrap=(t,el)=>{const w=ce('span');w.style.cssText='display:inline-flex;flex-direction:column;font-size:10px;color:#fff;opacity:.95';const l=ce('label');l.textContent=t;l.style.opacity='.85';w.appendChild(l);w.appendChild(el);return w;};
+    const lbl=ce('input');lbl.type='text';lbl.value=b.label||L;lbl.title='Batch name (rename)';lbl.setAttribute('aria-label','Batch '+L+' name');lbl.style.cssText='width:96px;font-size:11px;font-weight:bold';lbl.onchange=()=>{b.label=lbl.value;persist();};hdr.appendChild(lbl);
+    const wrap=(t,el)=>{const w=ce('span');w.style.cssText='display:inline-flex;flex-direction:column;font-size:var(--fs-xs);color:#fff';const l=ce('label');l.textContent=t;el.setAttribute('aria-label','Batch '+L+' '+t);w.appendChild(l);w.appendChild(el);return w;};
     const di=ce('input');di.type='number';di.min=1;di.value=b.duties;di.style.width='48px';di.onchange=()=>{b.duties=+di.value;persist();buildBatchDoc();};
     const rs=mkSel(WK_PP.slice(1),b.rule,v=>{b.rule=v;persist();buildBatchDoc();},'font-size:11px');
     const mi=ce('input');mi.type='number';mi.min=0;mi.placeholder='—';mi.value=b.min;mi.style.width='42px';mi.onchange=()=>{b.min=mi.value===''?'':+mi.value;persist();buildBatchDoc();};
@@ -306,11 +338,11 @@ function buildBatchDoc(){
     hdr.appendChild(wrap('batch off',bu));hdr.appendChild(wrap('batch pref',bp));
     const add=ce('button','btn-ghost btn-sm');add.textContent='+ doctor';add.style.marginLeft='auto';add.onclick=()=>{ST.docs[L].push({n:'',r:'',u:'',q:'',slot:'',gap:'',p:''});ST.open[L]=true;persist();buildBatchDoc();buildPrev();buildSpecial();};
     hdr.appendChild(add);
-    const del=ce('span');del.textContent='\u00d7';del.title='remove this batch';del.style.cssText='cursor:pointer;background:rgba(255,255,255,.3);border-radius:4px;padding:0 7px;margin-left:6px;font-weight:bold';del.onclick=()=>{if(ST.docs[L].some(d=>d.n)&&typeof confirm==='function'&&!confirm('Remove batch '+(b.label||L)+' and its doctors?'))return;const _ix=ST.batchList.indexOf(L);if(_ix>=0)ST.batchList.splice(_ix,1);delete ST.batches[L];delete ST.docs[L];if(ST.open)delete ST.open[L];persist();buildBatchDoc();buildPrev();buildSpecial();};hdr.appendChild(del);
+    const del=ce('button','iconbtn');del.type='button';del.textContent='\u00d7';del.title='Remove this batch';del.setAttribute('aria-label','Remove batch '+(b.label||L));del.style.cssText='background:rgba(255,255,255,.22);font-weight:bold';del.onclick=()=>{if(ST.docs[L].some(d=>d.n)&&typeof confirm==='function'&&!confirm('Remove batch '+(b.label||L)+' and its doctors?'))return;const _ix=ST.batchList.indexOf(L);if(_ix>=0)ST.batchList.splice(_ix,1);delete ST.batches[L];delete ST.docs[L];if(ST.open)delete ST.open[L];persist();buildBatchDoc();buildPrev();buildSpecial();};hdr.appendChild(del);
     block.appendChild(hdr);
     if(ST.open[L]){
       const body=ce('div','batchbody');
-      const ch=ce('div','docrow');ch.style.cssText='background:transparent;border:none;font-size:11px;font-weight:bold;color:#666';
+      const ch=ce('div','docrow dochead');ch.setAttribute('aria-hidden','true');ch.style.cssText='background:transparent;border:none;font-size:11px;font-weight:bold;color:#666';
       [['name','1.3'],['duties','.8'],['weekend','1'],['slot','.8'],['min gap','1'],['off days','.9'],['pref days','.9'],['','0']].forEach(p=>{const s=ce('span');s.textContent=p[0];s.style.flex=p[1];ch.appendChild(s);});
       body.appendChild(ch);
       ST.docs[L].forEach((d,idx)=>{
@@ -322,7 +354,8 @@ function buildBatchDoc(){
         const gs2=mkSel(GAP_PP,d.gap,v=>{d.gap=v;persist();},'flex:1;min-width:0');
         const un=ce('input','un');un.type='text';un.placeholder='off days';un.value=d.u;un.style.cssText='flex:.9;min-width:0;width:auto';un.onchange=()=>{d.u=un.value;persist();};
         const pf=ce('input','un');pf.type='text';pf.placeholder='pref days';pf.value=d.p||'';pf.title='Dates this doctor WANTS duty (comma-sep). Forced when possible.';pf.style.cssText='flex:.9;min-width:0;width:auto';pf.onchange=()=>{d.p=pf.value;persist();};
-        const x=ce('span','x');x.textContent='×';x.onclick=()=>{ST.docs[L].splice(idx,1);persist();buildBatchDoc();buildPrev();buildSpecial();};
+        const x=ce('button','x');x.type='button';x.textContent='×';x.onclick=()=>{ST.docs[L].splice(idx,1);persist();buildBatchDoc();buildPrev();buildSpecial();};
+        const who=d.n||('new doctor in batch '+L);[[nm,'name'],[qs,'duties'],[rs2,'weekend rule'],[ss2,'slot'],[gs2,'minimum gap'],[un,'off days'],[pf,'preferred days'],[x,'remove']].forEach(p=>p[0].setAttribute('aria-label',(p[1]==='remove'?'Remove ':'')+who+(p[1]==='remove'?'':' \u2014 '+p[1])));
         [nm,qs,rs2,ss2,gs2,un,pf,x].forEach(el=>row.appendChild(el));
         body.appendChild(row);
       });
@@ -341,10 +374,10 @@ function buildPrev(){
     const t=ce('div','tips');t.style.marginTop='0';t.textContent=label;w.appendChild(t);
     const box=ce('div');box.style.cssText='border:1px solid var(--line);border-radius:6px;padding:5px;min-height:42px';
     ST[key]=ST[key].filter(n=>names.includes(n));
-    ST[key].forEach(n=>{const chip=ce('span');chip.style.cssText='display:inline-block;background:#e6f0fb;color:#1f4e79;border-radius:10px;padding:2px 8px;margin:2px;font-size:12px;cursor:pointer';chip.textContent=n+' ×';chip.onclick=()=>{ST[key]=ST[key].filter(x=>x!==n);persist();buildPrev();};box.appendChild(chip);});
+    ST[key].forEach(n=>{const chip=ce('button','chip');chip.type='button';chip.textContent=n+' ×';chip.setAttribute('aria-label','Remove '+n+' from '+label);chip.onclick=()=>{ST[key]=ST[key].filter(x=>x!==n);persist();buildPrev();};box.appendChild(chip);});
     const sel=ce('select');const o0=ce('option');o0.value='';o0.textContent='+ add…';sel.appendChild(o0);
     names.filter(n=>!ST[key].includes(n)).forEach(n=>{const o=ce('option');o.value=n;o.textContent=n;sel.appendChild(o);});
-    sel.style.marginTop='4px';sel.onchange=()=>{if(sel.value){ST[key].push(sel.value);persist();buildPrev();}};
+    sel.style.marginTop='4px';sel.setAttribute('aria-label','Add to: '+label);sel.onchange=()=>{if(sel.value){ST[key].push(sel.value);persist();buildPrev();}};
     box.appendChild(sel);w.appendChild(box);return w;
   };
   const r=ce('div');r.style.cssText='display:flex;gap:12px;flex-wrap:wrap';
@@ -361,11 +394,11 @@ function buildIcuUI(){
     const w=ce('div');w.style.flex='1';
     const t=ce('div','tips');t.style.marginTop='0';t.innerHTML='<b>'+label+'</b>';w.appendChild(t);
     const box=ce('div');box.style.cssText='border:1px solid var(--line);border-radius:6px;padding:5px;min-height:42px';
-    ST.icu[key].forEach(n=>{const chip=ce('span');chip.style.cssText='display:inline-block;background:'+color+';color:#fff;border-radius:10px;padding:2px 8px;margin:2px;font-size:12px;cursor:pointer';chip.textContent=n+' ×';chip.onclick=()=>{ST.icu[key]=ST.icu[key].filter(x=>x!==n);persist();buildIcuUI();};box.appendChild(chip);});
+    ST.icu[key].forEach(n=>{const chip=ce('button','chip');chip.type='button';chip.style.cssText='background:'+color+';color:#fff';chip.textContent=n+' ×';chip.setAttribute('aria-label','Remove '+n+' from '+label);chip.onclick=()=>{ST.icu[key]=ST.icu[key].filter(x=>x!==n);persist();buildIcuUI();};box.appendChild(chip);});
     const sel=ce('select');const o0=ce('option');o0.value='';o0.textContent='+ add…';sel.appendChild(o0);
     const taken=new Set([].concat(ST.icu.picu||[],ST.icu.nicu||[],ST.icu.exempt||[]));
     names.filter(n=>!taken.has(n)).forEach(n=>{const o=ce('option');o.value=n;o.textContent=n;sel.appendChild(o);});
-    sel.style.marginTop='4px';sel.onchange=()=>{if(sel.value){ST.icu[key].push(sel.value);persist();buildIcuUI();}};
+    sel.style.marginTop='4px';sel.setAttribute('aria-label','Add to: '+label);sel.onchange=()=>{if(sel.value){ST.icu[key].push(sel.value);persist();buildIcuUI();}};
     box.appendChild(sel);w.appendChild(box);return w;
   };
   const r=ce('div');r.style.cssText='display:flex;gap:12px;flex-wrap:wrap';
@@ -388,8 +421,9 @@ function buildDapUI(){
     const su=mkSel([['','Sun: any'],['one','\u22641 Sun'],['no','no Sun']],p.sun,v=>{p.sun=v;persist();},'font-size:11px');
     const un=ce('input','un');un.type='text';un.placeholder='off days';un.value=p.u;un.onchange=()=>{p.u=un.value;persist();};
     const pf=ce('input','un');pf.type='text';pf.placeholder='pref days';pf.value=p.p||'';pf.title='Dates this DAP WANTS duty (comma-sep). Forced when possible.';pf.onchange=()=>{p.p=pf.value;persist();};
-    const x=ce('span','x');x.textContent='\u00d7';x.onclick=()=>{ST.daps.splice(idx,1);persist();buildDapUI();};
+    const x=ce('button','x');x.type='button';x.textContent='\u00d7';x.onclick=()=>{ST.daps.splice(idx,1);persist();buildDapUI();};
     const gp=mkSel([['1','no gap'],['3','min 3 days'],['4','min 4 days'],['5','min 5 days'],['7','min 1 week']],p.gap||'4',v=>{p.gap=v;persist();},'font-size:11px');
+    const who=p.n||'new DAP';[[nm,'name'],[du,'target duties per month'],[st,'Saturday limit'],[su,'Sunday limit'],[gp,'minimum gap'],[un,'off days'],[pf,'preferred days']].forEach(q=>q[0].setAttribute('aria-label',who+' \u2014 '+q[1]));x.setAttribute('aria-label','Remove '+who);
     [nm,du,dw,st,su,gp,un,pf,x].forEach(e=>row.appendChild(e));host.appendChild(row);
   });
 }
@@ -402,7 +436,7 @@ function buildSpecial(){
     const act=mkSel(SPECIAL_ACTS,r.act,v=>{r.act=v;persist();buildSpecial();});
     const val=ce('input','un');val.type='text';val.style.width='140px';const need=['off','minday','datemin'].indexOf(r.act)>=0;
     val.placeholder=r.act==='off'?'dates 5,12':r.act==='minday'?'number':r.act==='datemin'?'date=count 15=3':'';val.value=r.val||'';val.disabled=!need;val.onchange=()=>{r.val=val.value;persist();};
-    const x=ce('span','x');x.textContent='×';x.onclick=()=>{ST.special.splice(idx,1);persist();buildSpecial();};
+    const x=ce('button','x');x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove rule '+(idx+1));x.onclick=()=>{ST.special.splice(idx,1);persist();buildSpecial();};who.setAttribute('aria-label','Rule '+(idx+1)+' \u2014 who');act.setAttribute('aria-label','Rule '+(idx+1)+' \u2014 instruction');val.setAttribute('aria-label','Rule '+(idx+1)+' \u2014 value');
     [who,act,val,x].forEach(el=>row.appendChild(el));host.appendChild(row);
   });
   const notes=$('#notes');if(notes){notes.value=ST.notes||'';notes.onchange=()=>{ST.notes=notes.value;persist();};}
@@ -417,13 +451,13 @@ function buildFixed(){
   const nOpts=[['','\u2014 auto \u2014']].concat(names.map(n=>[n,n]));
   ST.fixed.forEach((f,idx)=>{f.s=Array.isArray(f.s)?f.s:[];
     const row=ce('div','docrow');row.style.flexWrap='wrap';row.style.gap='6px';
-    const ds=mkSel(dOpts,String(f.d||''),v=>{f.d=v;persist();},'width:84px');row.appendChild(ds);
+    const ds=mkSel(dOpts,String(f.d||''),v=>{f.d=v;persist();buildFixed();},'width:92px');ds.setAttribute('aria-label','Fixed day '+(idx+1)+' \u2014 date');row.appendChild(ds);
     for(let i=0;i<P;i++){const wrap=ce('span');wrap.style.cssText='display:inline-flex;align-items:center;gap:3px;font-size:12px;color:#555';const lb=ce('b');lb.textContent=(i+1)+'.';wrap.appendChild(lb);
       const cur=f.s[i]||'';const opts=(cur&&names.indexOf(cur)<0)?nOpts.concat([[cur,cur+' (not in list)']]):nOpts;
-      const sel=mkSel(opts,cur,v=>{const j=f.s.indexOf(v);if(v&&j>=0&&j!==i)f.s[j]='';f.s[i]=v;persist();buildFixed();},'max-width:130px'+(cur?';background:#eef6ff;font-weight:bold':''));wrap.appendChild(sel);row.appendChild(wrap);}
-    const x=ce('span','x');x.textContent='\u00d7';x.title='remove this fixed day';x.onclick=()=>{ST.fixed.splice(idx,1);persist();buildFixed();};row.appendChild(x);
+      const sel=mkSel(opts,cur,v=>{const j=f.s.indexOf(v);if(v&&j>=0&&j!==i)f.s[j]='';f.s[i]=v;persist();buildFixed();},'max-width:130px'+(cur?';background:#eef6ff;font-weight:bold':''));sel.setAttribute('aria-label','Date '+(f.d||'?')+' \u2014 slot '+(i+1));wrap.appendChild(sel);row.appendChild(wrap);}
+    const x=ce('button','x');x.type='button';x.textContent='\u00d7';x.title='Remove this fixed day';x.setAttribute('aria-label','Remove fixed day '+(f.d||''));x.onclick=()=>{ST.fixed.splice(idx,1);persist();buildFixed();};row.appendChild(x);
     host.appendChild(row);});
-  if(!ST.fixed.length){const p=ce('div');p.style.cssText='font-size:12px;color:#777';p.textContent='No fixed slots. The generator places everyone.';host.appendChild(p);}
+  if(!ST.fixed.length){const p=ce('div');p.className='tips';p.style.marginTop='0';p.textContent='No fixed slots yet \u2014 the generator places everyone.';host.appendChild(p);}
 }
 function buildCarry(){
   const host=$('#carry');if(!host)return;host.innerHTML='';
@@ -431,7 +465,7 @@ function buildCarry(){
   if(!withBal.length){host.innerHTML='<p class="tips">No carry-over yet — everyone even.</p>';return;}
   const grid=ce('div','doclist');
   withBal.sort((a,b)=>ST.carry[b]-ST.carry[a]).forEach(n=>{const row=ce('div','docrow');const lab=ce('span');lab.textContent=n;lab.style.cssText='flex:1;padding:4px';
-    const inp=ce('input','un');inp.type='number';inp.style.width='60px';inp.value=ST.carry[n];inp.onchange=()=>{const v=+inp.value;if(v)ST.carry[n]=v;else delete ST.carry[n];persist();buildCarry();};
+    const inp=ce('input','un');inp.type='number';inp.style.width='60px';inp.value=ST.carry[n];inp.setAttribute('aria-label','Carry-over for '+n);inp.onchange=()=>{const v=+inp.value;if(v)ST.carry[n]=v;else delete ST.carry[n];persist();buildCarry();};
     row.appendChild(lab);row.appendChild(inp);grid.appendChild(row);});
   host.appendChild(grid);
 }
@@ -841,7 +875,8 @@ async function generate(){
   if(Object.keys(cfg.docs).length===0){showMsg('warn','Add some doctors first.');return;}
   showMsg('good','Solving… (first run loads the solver, ~2s)');
   let highs;try{highs=await getHighs();}catch(e){showMsg('warn','Could not load the solver engine. Check your internet and reload.');return;}
-  setTimeout(()=>{
+  setBusy(true);
+  setTimeout(()=>{try{
     let m,sol;try{m=buildLP(cfg,(Math.random()*1e9)|0);sol=highs.solve(m.lp,{});}catch(e){showMsg('warn','Solver error: '+e.message);return;}
     if(!sol||sol.Status!=='Optimal'){
       let e,esol;try{e=buildElastic(cfg);esol=highs.solve(e.lp,{});}catch(err){esol=null;}
@@ -870,8 +905,9 @@ async function generate(){
     if(extras.length)msg+=' Short on weekend cover, so an extra weekend duty (2nd Sunday) went to: '+extras.join(', ')+'. Add them to carry-over so next month favours others.';
     const _ov=Object.keys(r.overflow||{});if(_ov.length){let _ovd=0;Object.values(r.overflow).forEach(v=>_ovd+=v);msg+=' '+_ovd+' duty-slot(s) fell to seniors/mids because juniors ran out on busy days (red in Slots). To reduce: move a couple more mid-batch doctors (C/D/E) to PICU/NICU, drop the daily max by 1, or add junior doctors.';}
     showMsg((issues.list.length===0&&!_ov.length)?'good':'warn',msg);
-  },30);
+  }finally{setBusy(false);const mm=$('#msg');if(mm&&mm.scrollIntoView)mm.scrollIntoView({behavior:'smooth',block:'start'});}},30);
 }
+function setBusy(on){['#genBtn','#regenBtn'].forEach(id=>{const b=$(id);if(!b)return;b.disabled=on;if(on){b.dataset.lbl=b.innerHTML;b.innerHTML='Solving\u2026';}else if(b.dataset.lbl){b.innerHTML=b.dataset.lbl;}});const m=$('#msg');if(m)m.setAttribute('aria-busy',on?'true':'false');}
 function showMsg(kind,txt){$('#msg').innerHTML='<div class="msg '+(kind==='good'?'good':'warn')+'">'+txt+'</div>';}
 function render(cfg,r,issues){
   $('#resultCard').classList.remove('hide');$('#resultTitle').textContent='Roster — '+MONTHS[cfg.month-1]+' '+cfg.year;
@@ -961,8 +997,8 @@ function printRoster(only){const t=document.title;const cal=document.getElementB
 function saveCfg(){const blob=new Blob([JSON.stringify(ST,null,2)],{type:'application/json'});const a=ce('a');a.href=URL.createObjectURL(blob);a.download='roster_setup.json';a.click();}
 function loadCfgFile(file){const fr=new FileReader();fr.onload=()=>{try{ST=JSON.parse(fr.result);ST.special=ST.special||[];ST.notes=ST.notes||'';ST.carry=ST.carry||{};ST.prevLast=ST.prevLast||[];ST.prevPrev=ST.prevPrev||[];ST.open=ST.open||{};ST.icu=ST.icu||{picu:[],nicu:[]};ST.icu.picu=ST.icu.picu||[];ST.icu.nicu=ST.icu.nicu||[];ST.icu.exempt=ST.icu.exempt||[];ST.signName=ST.signName||'Dr. Janani Sankar';ST.signTitle=ST.signTitle||'Medical Director';ST.daps=(ST.daps||[]).map(p=>({n:p.n||'',duties:(p.duties!=null?p.duties:''),days:(Array.isArray(p.days)&&p.days.length===7)?p.days:[true,true,true,true,true,true,true],odd:!!p.odd,even:!!p.even,sat:p.sat||'',sun:p.sun||'',gap:(p.gap!=null&&p.gap!=='')?String(p.gap):'4',u:p.u||'',p:p.p||''}));
 if(!ST.dapDef4){ST.daps.forEach(p=>{if(!p.gap||p.gap==='3')p.gap='4';});ST.dapDef4=1;}
-ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:['A','B','C','D','E'];
-['F','G','H'].forEach(L=>{if(ST.batchList.indexOf(L)<0)ST.batchList.push(L);});
+ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:Object.keys(ST.batches||{}).sort();
+Object.keys(ST.batches||{}).sort().forEach(L=>{if(ST.batchList.indexOf(L)<0&&ST.docs&&ST.docs[L])ST.batchList.push(L);});
 LETTERS=ST.batchList;LETTERS.forEach(L=>{if(!ST.docs[L])ST.docs[L]=[];if(!ST.batches[L])ST.batches[L]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'};});ST.schemaV=3;persist();initControls();showMsg('good','Setup loaded.');}catch(e){showMsg('warn','Could not read that file.');}};fr.readAsText(file);}
 window.addEventListener('DOMContentLoaded',()=>{
   initControls();getHighs().catch(()=>{});

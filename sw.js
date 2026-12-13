@@ -1,5 +1,5 @@
 // Offline cache for the Duty Roster Generator. Bump CACHE on every release so installed apps update.
-const CACHE = 'roster-v1.1.0';
+const CACHE = 'roster-v1.2.0';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png'];
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
