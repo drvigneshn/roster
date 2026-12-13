@@ -9,6 +9,8 @@ Libraries load from jsDelivr (exceljs, highs).
   `roster` → `drvigneshn.github.io`. Keep `CNAME` and `.nojekyll` in the repo.
 - **Deploying:** push to `main`. Always `git fetch` first and never clobber newer work.
 - After JS edits, extract the `<script>` block and run `node --check` on it.
+- Read `DESIGN.md` before UI changes (tokens, section order, a11y rules).
+- Version: header `.credit` shows `vX.Y.Z`; keep it in sync with `CACHE` in `sw.js`.
 
 ## PWA / Android
 - `manifest.webmanifest`, `sw.js` (offline cache, also caches the jsDelivr solver + exceljs),
