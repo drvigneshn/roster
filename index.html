@@ -161,7 +161,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <h1>Duty Roster Generator</h1>
     <p><span id="hospHdr">Kanchi Kamakoti Childs Trust Hospital</span> &middot; seniority-aware monthly duty scheduler</p>
   </div>
-  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.4.1</span></div>
+  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.4.2</span></div>
 </header>
 <div class="wrap">
 <nav class="tabs noprint" role="tablist" aria-label="Roster steps">
@@ -423,7 +423,7 @@ function buildBatchDoc(){
       const body=ce('div','batchbody');
       ST.docs[L].forEach((d,idx)=>{
         const row=ce('div','docrow person');
-        const nm=ce('input','nm');nm.type='text';nm.placeholder='name';nm.value=d.n;nm.setAttribute('aria-label',(d.n||'New doctor')+' \u2014 name');nm.onchange=()=>{d.n=nm.value.trim();persist();buildBatchDoc();buildPrev();buildSpecial();};
+        const nm=ce('input','nm');nm.type='text';nm.placeholder='name';nm.value=d.n;nm.setAttribute('aria-label',(d.n||'New doctor')+' \u2014 name');nm.onchange=()=>{if(!renameDoc(d,nm.value))nm.value=d.n;persist();buildBatchDoc();buildPrev();buildSpecial();buildFixed();buildCarry();};
         const sum=ce('span','docsum');sum.innerHTML=docSummary(d,b);
         const ed=ce('button','btn-ghost btn-sm');ed.type='button';ed.textContent='Edit';ed.dataset.key=L+':'+idx;ed.setAttribute('aria-label','Edit '+(d.n||'new doctor'));ed.onclick=()=>openDoc(L,idx,ed.dataset.key);
         const x=ce('button','x');x.type='button';x.textContent='\u00d7';x.setAttribute('aria-label','Remove '+(d.n||'new doctor'));x.onclick=()=>{ST.docs[L].splice(idx,1);persist();buildBatchDoc();buildPrev();buildSpecial();};
@@ -438,6 +438,22 @@ function buildBatchDoc(){
   host.appendChild(addB);
 }
 
+function renameDoc(d,raw){
+  const old=d.n,nu=(raw||'').trim();if(nu===old)return true;
+  if(old&&!nu){toast('warn','A doctor needs a name. Use \u00d7 to remove them instead.');return false;}
+  const dup=LETTERS.some(L=>ST.docs[L].some(x=>x!==d&&x.n===nu));if(nu&&dup){toast('warn',nu+' is already in the list \u2014 names must be unique.');return false;}
+  d.n=nu;let hits=0;
+  if(old){
+    (ST.special||[]).forEach(r=>{if(r.who==='doc:'+old){r.who='doc:'+nu;hits++;}});
+    (ST.fixed||[]).forEach(f=>{(f.s||[]).forEach((n,i)=>{if(n===old){f.s[i]=nu;hits++;}});});
+    ['prevLast','prevPrev'].forEach(k=>{ST[k]=(ST[k]||[]).map(n=>{if(n===old){hits++;return nu;}return n;});});
+    ['picu','nicu','exempt'].forEach(k=>{ST.icu[k]=(ST.icu[k]||[]).map(n=>{if(n===old){hits++;return nu;}return n;});});
+    if(ST.carry&&ST.carry[old]!=null){ST.carry[nu]=ST.carry[old];delete ST.carry[old];hits++;}
+    if(ST.genSlotsSel===undefined){}
+    toast('good','Renamed '+old+' \u2192 '+nu+(hits?' (also updated '+hits+' place'+(hits>1?'s':'')+')':''));
+  }
+  persist();return true;}
+function moveDoc(d,fromL,toL){const i=ST.docs[fromL].indexOf(d);if(i<0||fromL===toL)return;ST.docs[fromL].splice(i,1);ST.docs[toL].push(d);ST.open[toL]=true;persist();}
 function lab(list,v){const f=list.find(p=>p[0]===v);return f?f[1]:v;}
 function docSummary(d,b){const o=[];
   if(d.q)o.push('<b>'+escH(d.q)+' duties</b>');
@@ -449,25 +465,27 @@ function docSummary(d,b){const o=[];
   return o.length?o.join(' \u00b7 '):'batch defaults';}
 let _docOpener=null;
 function openDoc(L,idx,key){
-  const d=ST.docs[L][idx],b=ST.batches[L];if(!d)return;_docOpener=key;
+  const d=ST.docs[L][idx];let b=ST.batches[L];if(!d)return;_docOpener=key;
   let dlg=$('#docDlg');if(!dlg){dlg=ce('dialog','sheet');dlg.id='docDlg';dlg.setAttribute('aria-labelledby','docDlgT');document.body.appendChild(dlg);
-    dlg.addEventListener('close',()=>{buildBatchDoc();buildPrev();buildSpecial();const k=_docOpener;_docOpener=null;if(k){const el=document.querySelector('[data-key="'+k+'"]');if(el)el.focus();}});}
+    dlg.addEventListener('close',()=>{buildBatchDoc();buildPrev();buildSpecial();buildFixed();buildCarry();const k=_docOpener;_docOpener=null;if(k){const el=document.querySelector('[data-key="'+k+'"]');if(el)el.focus();}});}
   const qOpts=[['','batch default ('+b.duties+')']];for(let q=1;q<=14;q++)qOpts.push([String(q),q+' duties']);
   const f=ce('form');f.method='dialog';
   const h=ce('h2');h.id='docDlgT';h.textContent=(d.n||'New doctor')+' \u2014 '+(b.label||('Batch '+L));f.appendChild(h);
   const fld=(label,el,id)=>{const w=ce('div','fld');const l=ce('label');l.textContent=label;l.htmlFor=id;el.id=id;w.appendChild(l);w.appendChild(el);return w;};
-  const nm=ce('input');nm.type='text';nm.value=d.n;nm.onchange=()=>{d.n=nm.value.trim();h.textContent=(d.n||'New doctor')+' \u2014 '+(b.label||('Batch '+L));persist();};
+  const title=()=>{h.textContent=(d.n||'New doctor')+' \u2014 '+(b.label||('Batch '+L));};
+  const nm=ce('input');nm.type='text';nm.value=d.n;nm.onchange=()=>{if(!renameDoc(d,nm.value))nm.value=d.n;title();};
+  const bs=mkSel(LETTERS.map(x=>[x,(ST.batches[x]&&ST.batches[x].label)||x]),L,v=>{moveDoc(d,L,v);L=v;b=ST.batches[L];_docOpener=L+':'+(ST.docs[L].length-1);title();});
   const q=mkSel(qOpts,String(d.q||''),v=>{d.q=v;persist();});
   const r=mkSel(WK_PP,d.r||'',v=>{d.r=v;persist();});
   const sl=mkSel(SLOT_PP,d.slot||'',v=>{d.slot=v;persist();});
   const g=mkSel(GAP_PP,d.gap||'',v=>{d.gap=v;persist();});
   const u=ce('input');u.type='text';u.value=d.u||'';u.placeholder='e.g. 5, 12-14';u.onchange=()=>{d.u=u.value;persist();};
   const pf=ce('input');pf.type='text';pf.value=d.p||'';pf.placeholder='e.g. 20';pf.onchange=()=>{d.p=pf.value;persist();};
-  f.appendChild(fld('Name',nm,'dd-n'));
+  const g0=ce('div','grid2');g0.appendChild(fld('Name',nm,'dd-n'));g0.appendChild(fld('Batch',bs,'dd-b'));f.appendChild(g0);
   const g1=ce('div','grid2');g1.appendChild(fld('Duties this month',q,'dd-q'));g1.appendChild(fld('Weekend rule',r,'dd-r'));g1.appendChild(fld('Call slot',sl,'dd-s'));g1.appendChild(fld('Minimum gap',g,'dd-g'));f.appendChild(g1);
   const g2=ce('div','grid2');g2.appendChild(fld('Off days (no duty)',u,'dd-u'));g2.appendChild(fld('Wants duty on',pf,'dd-p'));f.appendChild(g2);
   const t=ce('p','tips');t.style.margin='0';t.textContent='Anything left on \u201cbatch default\u201d follows the batch row. Dates are this month\u2019s day numbers.';f.appendChild(t);
-  const foot=ce('div','foot');const rm=ce('button','btn-quiet btn-sm');rm.type='button';rm.style.marginLeft='0';rm.textContent='Remove doctor';rm.onclick=()=>{if(typeof confirm==='function'&&!confirm('Remove '+(d.n||'this doctor')+'?'))return;ST.docs[L].splice(idx,1);persist();_docOpener=null;dlg.close();};
+  const foot=ce('div','foot');const rm=ce('button','btn-quiet btn-sm');rm.type='button';rm.style.marginLeft='0';rm.textContent='Remove doctor';rm.onclick=()=>{if(typeof confirm==='function'&&!confirm('Remove '+(d.n||'this doctor')+'?'))return;ST.docs[L].splice(ST.docs[L].indexOf(d),1);persist();_docOpener=null;dlg.close();};
   const ok=ce('button','btn-primary');ok.type='submit';ok.textContent='Done';foot.appendChild(rm);foot.appendChild(ok);f.appendChild(foot);
   f.addEventListener('submit',()=>{nm.onchange();u.onchange();pf.onchange();});
   dlg.innerHTML='';dlg.appendChild(f);dlg.showModal();nm.focus();}
