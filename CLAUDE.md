@@ -25,6 +25,10 @@ Libraries load from jsDelivr (exceljs, highs).
   position; `buildLP`/`buildElastic` force those x=1 (overriding off-days/weekend rule),
   `assignPositions` places them first and fills the rest around them.
 
+- **Dates:** every date field is parsed by `readDates` (`6-10`, `6,7,8,9,10`, or a mix); `dateField(el)` flags bad input.
+- **Save:** edits autosave via `persist()`; `#saveStage` confirms and syncs at once. `#saveRoster` keeps one generated
+  roster in `localStorage rosterSaved1` (this device only, not synced), restored on load by `restoreRoster()`.
+
 ## Cloud sync (optional, Firebase)
 - Off until `FIREBASE_CFG` in `index.html` is set (public web config of a **separate** Firebase project,
   not code-blue-companion). Shared doc `rosterSetups/shared` = `{state, rev, by, cid, updatedAt}`.

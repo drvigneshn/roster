@@ -98,6 +98,13 @@ th{background:var(--blue);color:#fff;font-size:12px}
 .savebar .legend{font-size:var(--fs-sm);font-weight:bold;margin-right:4px}
 .btn-quiet{background:transparent;color:var(--warn);margin-left:auto}
 .btn-quiet:hover{background:#fbe9e7}
+.mvs{display:inline-flex;gap:3px;flex:0 0 auto}
+.mv{background:#e6ecf3;color:var(--blue);border-radius:var(--r-sm);padding:0;width:24px;height:24px;font-size:var(--fs-xs);line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.mv:hover{background:#d5dfea}
+.mv:disabled{opacity:.35;cursor:default}
+.datenote{font-size:var(--fs-sm);color:var(--muted);line-height:1.35}
+.datenote.badnote{color:var(--warn)}
+input[aria-invalid=true],.batchhdr input[aria-invalid=true]{border:2px solid var(--warn)}
 .hdrbtn{margin-top:4px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:3px 12px;font-size:var(--fs-sm);font-weight:600;min-height:28px}
 .hdrbtn:hover{background:rgba(255,255,255,.15)}
 .hdrbtn.on::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#7bd88f;margin-right:6px}
@@ -135,7 +142,9 @@ dialog.sheet::backdrop{background:rgba(16,35,60,.45)}
 .cal .slot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:700px){
   .actionbar{gap:8px 14px;padding:10px 12px}
-  .actionbar #genBtn{flex:1 1 100%}
+  .actionbar #genBtn{flex:1 1 60%}
+  .actionbar #saveStage{flex:1 1 25%}
+  .mv{min-width:44px}
   .btn-quiet{margin-left:0}
   .wrap{padding:10px}
   .card{padding:12px}
@@ -165,7 +174,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <h1>Duty Roster Generator</h1>
     <p><span id="hospHdr">Kanchi Kamakoti Childs Trust Hospital</span> &middot; seniority-aware monthly duty scheduler</p>
   </div>
-  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.5.1</span><br><button type="button" class="hdrbtn" id="syncBtn" hidden aria-haspopup="dialog">Sync: off</button></div>
+  <div class="credit">Created by Dr Vignesh N &middot; for KKCTH<br><span style="opacity:.8">v1.6.0</span><br><button type="button" class="hdrbtn" id="syncBtn" hidden aria-haspopup="dialog">Sync: off</button></div>
 </header>
 <div class="wrap">
 <nav class="tabs noprint" role="tablist" aria-label="Roster steps">
@@ -181,7 +190,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <div class="row">
       <div class="fld"><label for="year">Year</label><select id="year"></select></div>
       <div class="fld"><label for="month">Month</label><select id="month"></select></div>
-      <div class="fld"><label for="holidays">Govt holidays (dates, comma-sep)</label><input type="text" id="holidays" placeholder="e.g. 15, 28"></div>
+      <div class="fld"><label for="holidays">Govt holidays (dates)</label><input type="text" id="holidays" placeholder="6-10 or 6,7,8"></div>
       <div class="fld"><label for="hospital">Hospital (printed on the roster)</label><input type="text" id="hospital" style="min-width:240px"></div>
       <div class="fld"><label for="signName">Signatory name</label><input type="text" id="signName" style="min-width:150px"></div>
       <div class="fld"><label for="signTitle">Signatory title</label><input type="text" id="signTitle" style="min-width:130px"></div>
@@ -208,7 +217,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
   <div class="card noprint">
     <h2>2. Batches and doctors</h2>
     <div id="batchdoc"></div>
-    <p class="tips">Each batch row sets the defaults. Open a batch and change only the people who differ. &ldquo;any (free)&rdquo; means no preference.</p>
+    <p class="tips">Each batch row sets the defaults. Open a batch and change only the people who differ. &ldquo;any (free)&rdquo; means no preference.<br><b>Off and preferred dates:</b> type a range <b>6-10</b> or a list <b>6,7,8,9,10</b>. Both work, and you can mix them: <span style="white-space:nowrap">3, 6-10, 25</span>.</p>
   </div>
 
   <div class="card noprint">
@@ -221,7 +230,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <h2>4. Duty assistants (DAP) <span class="legend">one per day, shown at the top of each day</span></h2>
     <div id="dap"></div>
     <button class="btn-ghost btn-sm" id="addDap" style="margin-top:8px">+ add DAP</button>
-    <p class="tips">Tick the days each assistant can cover (weekdays, odd/even dates, Saturday/Sunday limits) and optionally a monthly target. One DAP is placed per day.</p>
+    <p class="tips">Tick the days each assistant can cover (weekdays, odd/even dates, Saturday/Sunday limits) and optionally a monthly target. One DAP is placed per day.<br><b>Off and wants-duty dates:</b> type a range <b>6-10</b> or a list <b>6,7,8,9,10</b>. Both work, and you can mix them: <span style="white-space:nowrap">3, 6-10, 25</span>.</p>
   </div>
 
   <div class="nextstep noprint"><button type="button" class="btn-2" data-goto="rules">Next: Rules &rarr;</button></div>
@@ -267,6 +276,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
 
   <div class="card noprint actionbar" id="actionbar">
     <button class="btn-primary btn-lg" id="genBtn">Generate roster</button>
+    <button type="button" class="btn-ghost btn-lg" id="saveStage">Save</button>
     <div class="genopts">
       <label><input type="checkbox" id="genDap" checked> Include DAP</label>
       <span class="advbadge" id="advBadge" hidden></span>
@@ -288,6 +298,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
     <div class="row noprint" style="justify-content:space-between;margin-bottom:10px">
       <h2 style="border:none;margin:0" id="resultTitle">Roster</h2>
       <div class="row">
+        <button type="button" class="btn-ghost btn-sm" id="saveRoster">Save roster</button>
         <button class="btn-ghost btn-sm" id="editBtn">Edit roster</button>
         <button class="btn-2 btn-sm" id="exportBtn">Export to Excel</button>
         <button class="btn-ghost btn-sm" id="printBtn">Print all</button>
@@ -377,7 +388,22 @@ function normalizeST(){
   ST.daps=(ST.daps||[]).map(p=>({n:p.n||'',duties:(p.duties!=null?p.duties:''),days:(Array.isArray(p.days)&&p.days.length===7)?p.days:[true,true,true,true,true,true,true],odd:!!p.odd,even:!!p.even,sat:p.sat||'',sun:p.sun||'',gap:(p.gap!=null&&p.gap!=='')?String(p.gap):'4',u:p.u||'',p:p.p||''}));
   ST.schemaV=3;
 }
-function parseDates(s){const out=[];(s||'').split(',').forEach(tok=>{tok=(tok||'').trim();if(!tok)return;const mm=tok.match(/^(\d+)\s*-\s*(\d+)$/);if(mm){let a=+mm[1],b=+mm[2];if(a>b){const t=a;a=b;b=t;}for(let d=a;d<=b;d++)out.push(d);}else{const v=parseInt(tok,10);if(!isNaN(v))out.push(v);}});return out;}
+// Dates: "6-10", "6,7,8", "6 7 8", "6 to 10" and mixes. bad = pieces that need checking.
+function readDates(s){const days=[],bad=[];
+  const t=String(s||'').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\s*(?:-|\bto\b)\s*/gi,'-').replace(/\band\b|&/gi,',');
+  t.split(/[,;\s]+/).forEach(k=>{if(!k)return;const m=k.match(/^(\d+)-(\d+)$/);
+    if(m){let a=+m[1],b=+m[2];if(a>b){const x=a;a=b;b=x;}if(a<1||b>31)bad.push(k);for(let d=Math.max(a,1);d<=Math.min(b,31);d++)if(days.indexOf(d)<0)days.push(d);return;}
+    const v=parseInt(k,10);if(!/^\d+(st|nd|rd|th)?$/i.test(k)||v<1||v>31)bad.push(k);if(!isNaN(v)&&days.indexOf(v)<0)days.push(v);});
+  return {days,bad};}
+function parseDates(s){return readDates(s).days;}
+const DATE_HINT='6-10 or 6,7,8,9,10';
+function dateField(el,note){ // marks unreadable dates; note = optional element that echoes what was understood
+  const check=say=>{const r=readDates(el.value),nd=new Date(ST.year,ST.month,0).getDate();const bad=r.bad.concat(r.days.filter(d=>d>nd&&d<=31).map(String));
+    if(bad.length)el.setAttribute('aria-invalid','true');else el.removeAttribute('aria-invalid');
+    const msg=bad.length?'Check \u201c'+bad.join(', ')+'\u201d \u2014 use dates of this month (1\u2013'+nd+'), like '+DATE_HINT+'.':'';
+    if(note){note.textContent=msg||(r.days.length?'Reads as: '+r.days.slice().sort((a,b)=>a-b).join(', '):'Type '+DATE_HINT);note.classList.toggle('badnote',!!bad.length);}
+    else if(say&&msg)toast('warn',msg);};
+  el.addEventListener('change',()=>check(true));if(note)el.addEventListener('input',()=>check(false));check(false);return el;}
 function allNames(){const o=[];LETTERS.forEach(L=>ST.docs[L].forEach(d=>{if(d.n)o.push(d.n);}));return o;}
 function mkSel(opts,val,on,extraStyle){const s=ce('select');opts.forEach(p=>{const o=ce('option');o.value=p[0];o.textContent=p[1];s.appendChild(o);});s.value=val;if(extraStyle)s.setAttribute('style',extraStyle);s.onchange=()=>on(s.value);return s;}
 
@@ -386,7 +412,7 @@ function initControls(){
   const m=$('#month');m.innerHTML='';MONTHS.forEach((nm,idx)=>{const o=ce('option');o.value=idx+1;o.textContent=nm;m.appendChild(o);});
   y.value=ST.year;m.value=ST.month;$('#holidays').value=ST.holidays;
   y.onchange=()=>{ST.year=+y.value;persist();buildPrev();buildFixed();};m.onchange=()=>{ST.month=+m.value;persist();buildPrev();buildFixed();};
-  $('#holidays').onchange=e=>{ST.holidays=e.target.value;persist();};
+  $('#holidays').onchange=e=>{ST.holidays=e.target.value;persist();};if(!$('#holidays').dataset.df){$('#holidays').dataset.df='1';dateField($('#holidays'));}
   if(ST.hospital==null)ST.hospital=DEF_HOSPITAL;const _hp=$('#hospital');const _hh=$('#hospHdr');if(_hh)_hh.textContent=ST.hospital||'Duty roster';if(_hp){_hp.value=ST.hospital;_hp.onchange=e=>{ST.hospital=e.target.value.trim();persist();if(_hh)_hh.textContent=ST.hospital||'Duty roster';};}
   const _sn=$('#signName');if(_sn){_sn.value=ST.signName||'Dr. Janani Sankar';_sn.onchange=e=>{ST.signName=e.target.value;persist();};}
   const _stt=$('#signTitle');if(_stt){_stt.value=ST.signTitle||'Medical Director';_stt.onchange=e=>{ST.signTitle=e.target.value;persist();};}
@@ -416,9 +442,9 @@ function buildBatchDoc(){
     const ss=mkSel(SLOT_PP.slice(1),b.slot,v=>{b.slot=v;persist();},'font-size:11px');
     const gs=mkSel(GAP_PP.slice(1),b.gap,v=>{b.gap=v;persist();},'font-size:11px');
     hdr.appendChild(wrap('duties',di));hdr.appendChild(wrap('weekend',rs));hdr.appendChild(wrap('min/day',mi));hdr.appendChild(wrap('max/day',ci));hdr.appendChild(wrap('slots',ss));hdr.appendChild(wrap('min gap',gs));
-    const bu=ce('input');bu.type='text';bu.value=b.u||'';bu.placeholder='\u2014';bu.title='Off days for the WHOLE batch (e.g. 15 or 1-10). Added on top of each person\u2019s own off days.';bu.style.cssText='width:64px;font-size:11px';bu.onchange=()=>{b.u=bu.value;persist();};
-    const bp=ce('input');bp.type='text';bp.value=b.p||'';bp.placeholder='\u2014';bp.title='Preferred (forced) days for the WHOLE batch.';bp.style.cssText='width:64px;font-size:11px';bp.onchange=()=>{b.p=bp.value;persist();};
-    hdr.appendChild(wrap('batch off',bu));hdr.appendChild(wrap('batch pref',bp));
+    const bu=ce('input');bu.type='text';bu.value=b.u||'';bu.placeholder='\u2014';bu.title='Off days for the WHOLE batch (6-10 or 6,7,8,9,10). Added on top of each person\u2019s own off days.';bu.style.cssText='width:64px;font-size:11px';bu.onchange=()=>{b.u=bu.value;persist();};
+    const bp=ce('input');bp.type='text';bp.value=b.p||'';bp.placeholder='\u2014';bp.title='Preferred (forced) days for the WHOLE batch (6-10 or 6,7,8,9,10).';bp.style.cssText='width:64px;font-size:11px';bp.onchange=()=>{b.p=bp.value;persist();};
+    dateField(bu);dateField(bp);hdr.appendChild(wrap('batch off',bu));hdr.appendChild(wrap('batch pref',bp));
     const add=ce('button','btn-ghost btn-sm');add.textContent='+ doctor';add.style.marginLeft='auto';add.onclick=()=>{ST.docs[L].push({n:'',r:'',u:'',q:'',slot:'',gap:'',p:''});ST.open[L]=true;persist();buildBatchDoc();buildPrev();buildSpecial();};
     hdr.appendChild(add);
     const del=ce('button','iconbtn');del.type='button';del.textContent='\u00d7';del.title='Remove this batch';del.setAttribute('aria-label','Remove batch '+(b.label||L));del.style.cssText='background:rgba(255,255,255,.22);font-weight:bold';del.onclick=()=>{if(ST.docs[L].some(d=>d.n)&&typeof confirm==='function'&&!confirm('Remove batch '+(b.label||L)+' and its doctors?'))return;const _ix=ST.batchList.indexOf(L);if(_ix>=0)ST.batchList.splice(_ix,1);delete ST.batches[L];delete ST.docs[L];if(ST.open)delete ST.open[L];persist();buildBatchDoc();buildPrev();buildSpecial();};hdr.appendChild(del);
@@ -483,11 +509,11 @@ function openDoc(L,idx,key){
   const r=mkSel(WK_PP,d.r||'',v=>{d.r=v;persist();});
   const sl=mkSel(SLOT_PP,d.slot||'',v=>{d.slot=v;persist();});
   const g=mkSel(GAP_PP,d.gap||'',v=>{d.gap=v;persist();});
-  const u=ce('input');u.type='text';u.value=d.u||'';u.placeholder='e.g. 5, 12-14';u.onchange=()=>{d.u=u.value;persist();};
-  const pf=ce('input');pf.type='text';pf.value=d.p||'';pf.placeholder='e.g. 20';pf.onchange=()=>{d.p=pf.value;persist();};
+  const u=ce('input');u.type='text';u.value=d.u||'';u.placeholder=DATE_HINT;u.onchange=()=>{d.u=u.value;persist();};
+  const pf=ce('input');pf.type='text';pf.value=d.p||'';pf.placeholder=DATE_HINT;pf.onchange=()=>{d.p=pf.value;persist();};
   const g0=ce('div','grid2');g0.appendChild(fld('Name',nm,'dd-n'));g0.appendChild(fld('Batch',bs,'dd-b'));f.appendChild(g0);
   const g1=ce('div','grid2');g1.appendChild(fld('Duties this month',q,'dd-q'));g1.appendChild(fld('Weekend rule',r,'dd-r'));g1.appendChild(fld('Call slot',sl,'dd-s'));g1.appendChild(fld('Minimum gap',g,'dd-g'));f.appendChild(g1);
-  const g2=ce('div','grid2');g2.appendChild(fld('Off days (no duty)',u,'dd-u'));g2.appendChild(fld('Wants duty on',pf,'dd-p'));f.appendChild(g2);
+  const g2=ce('div','grid2');[['Leave / off days (no duty)',u,'dd-u'],['Wants duty on',pf,'dd-p']].forEach(q=>{const w=fld(q[0],q[1],q[2]);const n=ce('span','datenote');n.id=q[2]+'-n';q[1].setAttribute('aria-describedby',n.id);w.appendChild(n);dateField(q[1],n);g2.appendChild(w);});f.appendChild(g2);
   const t=ce('p','tips');t.style.margin='0';t.textContent='Anything left on \u201cbatch default\u201d follows the batch row. Dates are this month\u2019s day numbers.';f.appendChild(t);
   const foot=ce('div','foot');const rm=ce('button','btn-quiet btn-sm');rm.type='button';rm.style.marginLeft='0';rm.textContent='Remove doctor';rm.onclick=()=>{if(typeof confirm==='function'&&!confirm('Remove '+(d.n||'this doctor')+'?'))return;ST.docs[L].splice(ST.docs[L].indexOf(d),1);persist();_docOpener=null;dlg.close();};
   const ok=ce('button','btn-primary');ok.type='submit';ok.textContent='Done';foot.appendChild(rm);foot.appendChild(ok);f.appendChild(foot);
@@ -532,13 +558,15 @@ function buildIcuUI(){
   r.appendChild(mk('picu','PICU (posted this month)','#7f1d9b'));r.appendChild(mk('nicu','NICU (posted this month)','#146c94'));r.appendChild(mk('exempt','Exemptions (exam / study leave)','#b06a00'));
   host.appendChild(r);
 }
+function moveDap(i,by){const j=i+by,a=ST.daps;if(j<0||j>=a.length)return;const t=a[i];a[i]=a[j];a[j]=t;persist();buildDapUI();
+  const q=k=>document.querySelector('[data-mv="'+j+':'+k+'"]');const b=q(by<0?'up':'down');const el=b&&!b.disabled?b:q(by<0?'down':'up');if(el)el.focus();}
 function buildDapUI(){
   const host=$('#dap');if(!host)return;host.innerHTML='';
   const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const chk=(lab,val,on)=>{const l=ce('label');l.style.cssText='font-size:10px;display:inline-flex;flex-direction:column;align-items:center;color:#555;gap:1px';const cb=ce('input');cb.type='checkbox';cb.checked=!!val;cb.style.margin='0';cb.onchange=()=>on(cb.checked);l.appendChild(document.createTextNode(lab));l.appendChild(cb);return l;};
   (ST.daps||[]).forEach((p,idx)=>{
     const row=ce('div','docrow');row.style.flexWrap='wrap';
-    const nm=ce('input','nm');nm.type='text';nm.placeholder='DAP name';nm.value=p.n;nm.style.flex='1.2';nm.onchange=()=>{p.n=nm.value.trim();persist();};
+    const nm=ce('input','nm');nm.type='text';nm.placeholder='DAP name';nm.value=p.n;nm.style.flex='1.6 1 0';nm.style.minWidth='116px';nm.onchange=()=>{p.n=nm.value.trim();persist();};
     const du=ce('input');du.type='number';du.min=0;du.placeholder='#/mo';du.title='Target duties this month (blank = balanced)';du.value=p.duties;du.style.width='54px';du.onchange=()=>{p.duties=du.value===''?'':+du.value;persist();};
     const dw=ce('span');dw.style.cssText='display:flex;gap:3px;flex-wrap:wrap;align-items:flex-end';
     [1,2,3,4,5,6,0].forEach(wi=>dw.appendChild(chk(DN[wi],p.days[wi],v=>{p.days[wi]=v;persist();})));
@@ -546,12 +574,14 @@ function buildDapUI(){
     dw.appendChild(chk('Even',p.even,v=>{p.even=v;persist();}));
     const st=mkSel([['','Sat: any'],['one','\u22641 Sat'],['no','no Sat']],p.sat,v=>{p.sat=v;persist();},'font-size:11px');
     const su=mkSel([['','Sun: any'],['one','\u22641 Sun'],['no','no Sun']],p.sun,v=>{p.sun=v;persist();},'font-size:11px');
-    const un=ce('input','un');un.type='text';un.placeholder='off days';un.value=p.u;un.onchange=()=>{p.u=un.value;persist();};
-    const pf=ce('input','un');pf.type='text';pf.placeholder='pref days';pf.value=p.p||'';pf.title='Dates this DAP WANTS duty (comma-sep). Forced when possible.';pf.onchange=()=>{p.p=pf.value;persist();};
+    const un=ce('input','un');un.type='text';un.placeholder='off: 6-10 or 6,7,8';un.title='Leave / off days. Type 6-10 or 6,7,8,9,10.';un.value=p.u;un.onchange=()=>{p.u=un.value;persist();};
+    const pf=ce('input','un');pf.type='text';pf.placeholder='wants: 6-10 or 6,7,8';pf.value=p.p||'';pf.title='Dates this DAP WANTS duty. Type 6-10 or 6,7,8,9,10. Forced when possible.';pf.onchange=()=>{p.p=pf.value;persist();};
+    [un,pf].forEach(e=>{e.style.width='auto';e.style.flex='1 1 150px';e.style.minWidth='0';});dateField(un);dateField(pf);
+    const mvs=ce('span','mvs');[[-1,'\u25b2','up'],[1,'\u25bc','down']].forEach(q=>{const m=ce('button','mv');m.type='button';m.textContent=q[1];m.dataset.mv=idx+':'+q[2];m.disabled=q[0]<0?idx===0:idx===ST.daps.length-1;m.title='Move '+q[2];m.setAttribute('aria-label','Move '+(p.n||'new DAP')+' '+q[2]);m.onclick=()=>moveDap(idx,q[0]);mvs.appendChild(m);});
     const x=ce('button','x');x.type='button';x.textContent='\u00d7';x.onclick=()=>{ST.daps.splice(idx,1);persist();buildDapUI();};
     const gp=mkSel([['1','no gap'],['3','min 3 days'],['4','min 4 days'],['5','min 5 days'],['7','min 1 week']],p.gap||'4',v=>{p.gap=v;persist();},'font-size:11px');
     const who=p.n||'new DAP';[[nm,'name'],[du,'target duties per month'],[st,'Saturday limit'],[su,'Sunday limit'],[gp,'minimum gap'],[un,'off days'],[pf,'preferred days']].forEach(q=>q[0].setAttribute('aria-label',who+' \u2014 '+q[1]));x.setAttribute('aria-label','Remove '+who);
-    [nm,du,dw,st,su,gp,un,pf,x].forEach(e=>row.appendChild(e));host.appendChild(row);
+    [mvs,nm,du,dw,st,su,gp,un,pf,x].forEach(e=>row.appendChild(e));host.appendChild(row);
   });
 }
 function subjectOptions(){const o=[];LETTERS.forEach(L=>{if(ST.docs[L].some(d=>d.n))o.push(['batch:'+L,'Batch '+L]);});allNames().forEach(n=>o.push(['doc:'+n,n]));return o;}
@@ -562,7 +592,7 @@ function buildSpecial(){
     const who=mkSel(subs,r.who,v=>{r.who=v;persist();});
     const act=mkSel(SPECIAL_ACTS,r.act,v=>{r.act=v;persist();buildSpecial();});
     const val=ce('input','un');val.type='text';val.style.width='140px';const need=['off','minday','datemin'].indexOf(r.act)>=0;
-    val.placeholder=r.act==='off'?'dates 5,12':r.act==='minday'?'number':r.act==='datemin'?'date=count 15=3':'';val.value=r.val||'';val.disabled=!need;val.onchange=()=>{r.val=val.value;persist();};
+    val.placeholder=r.act==='off'?'6-10 or 6,7,8':r.act==='minday'?'number':r.act==='datemin'?'date=count 15=3':'';val.value=r.val||'';val.disabled=!need;val.onchange=()=>{r.val=val.value;persist();};if(r.act==='off')dateField(val);
     const x=ce('button','x');x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove rule '+(idx+1));x.onclick=()=>{ST.special.splice(idx,1);persist();buildSpecial();};who.setAttribute('aria-label','Rule '+(idx+1)+' \u2014 who');act.setAttribute('aria-label','Rule '+(idx+1)+' \u2014 instruction');val.setAttribute('aria-label','Rule '+(idx+1)+' \u2014 value');
     [who,act,val,x].forEach(el=>row.appendChild(el));host.appendChild(row);
   });
@@ -1049,6 +1079,16 @@ function wireTabs(){
   document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>showTab(b.dataset.goto,true));
   document.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>generate());
   let t='setup';try{t=localStorage.getItem('rosterTab')||'setup';}catch(e){}if(t==='roster'&&!LAST)t='setup';showTab(t);}
+async function saveStage(){
+  try{localStorage.setItem('rosterState7',JSON.stringify(ST));}catch(e){toast('warn','Could not save on this device. Use \u201cSave to file\u201d on the Setup tab.');return;}
+  if(!(SYNC.user&&SYNC.unsub)){toast('good','Saved on this device.');return;}
+  toast('good','Saved on this device. Syncing\u2026');if(await pushNow(false)==='theirs')return;
+  if(SYNC.status==='on')toast('good','Saved and synced to your other devices.');else if(SYNC.status==='err')toast('warn','Saved on this device, but not synced. '+SYNC.msg);}
+const RKEY='rosterSaved1';
+function saveRoster(){if(!LAST)return;const c=LAST.cfg;
+  try{const o=JSON.parse(localStorage.getItem(RKEY)||'null');if(o&&(o.cfg.month!==c.month||o.cfg.year!==c.year)&&!confirm('Replace the saved '+MONTHS[o.cfg.month-1]+' '+o.cfg.year+' roster with '+MONTHS[c.month-1]+' '+c.year+'?\n\nOnly one roster is kept. Export the old one to Excel first if you need it.'))return;}catch(e){}
+  try{localStorage.setItem(RKEY,JSON.stringify({cfg:c,r:LAST.r}));toast('good','Roster saved on this device, with your edits.');}catch(e){toast('warn','Could not save the roster. Export it to Excel instead.');}}
+function restoreRoster(){try{const o=JSON.parse(localStorage.getItem(RKEY)||'null');if(!o||!o.cfg||!o.r)return;const issues=verify(o.r,o.cfg);LAST={cfg:o.cfg,r:o.r,issues};render(o.cfg,o.r,issues);}catch(e){LAST=null;const k=$('#resultCard');if(k)k.classList.add('hide');}}
 let _toastT=null;
 function toast(kind,txt){let el=$('#toast');if(!el){el=ce('div');el.id='toast';el.setAttribute('role','status');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
   el.textContent=txt;el.className='show'+(kind==='warn'?' warn':'');clearTimeout(_toastT);_toastT=setTimeout(()=>{el.className=kind==='warn'?'warn':'';},kind==='warn'?6000:3500);}
@@ -1098,14 +1138,13 @@ function schedulePush(){if(!SYNC.user||!SYNC.unsub||SYNC.applying)return;clearTi
 async function pushNow(initial){
   if(!SYNC.user)return;const ref=SYNC.db.doc(SYNC_DOC);
   try{
-    const res=await SYNC.db.runTransaction(async tx=>{const cur=await tx.get(ref);const cr=cur.exists?(cur.data().rev||0):0;
-      if(cur.exists&&cr!==SYNC.rev&&!initial)return {conflict:true,rev:cr,data:cur.data()};
+    clearTimeout(SYNC.timer);const res=await SYNC.db.runTransaction(async tx=>{const cur=await tx.get(ref);const cr=cur.exists?(cur.data().rev||0):0;
+      if(cur.exists&&cr!==SYNC.rev&&cur.data().cid!==SYNC.cid&&!initial)return {conflict:true,rev:cr,data:cur.data()};
       const nr=cr+1;tx.set(ref,{state:JSON.stringify(syncable()),rev:nr,by:SYNC.user.email||'',cid:SYNC.cid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});return {rev:nr};});
     if(res.conflict){
       const take=typeof confirm==='function'&&confirm('The shared setup was changed on another device while you were editing.\n\nOK = load their version here (your latest changes on this device are lost).\nCancel = keep yours and overwrite theirs.');
-      if(take){let st;try{st=JSON.parse(res.data.state);}catch(e){return;}applyRemote(st);SYNC.rev=res.rev;syncSet('on');toast('good','Loaded the newer shared setup');}
-      else{SYNC.rev=res.rev;pushNow(false);}
-      return;}
+      if(take){let st;try{st=JSON.parse(res.data.state);}catch(e){return;}applyRemote(st);SYNC.rev=res.rev;syncSet('on');toast('good','Loaded the newer shared setup');return 'theirs';}
+      else{SYNC.rev=res.rev;return pushNow(false);}}
     SYNC.rev=res.rev;SYNC.at=new Date();try{localStorage.setItem('rosterSynced','1');}catch(e){}syncSet('on');
   }catch(e){syncSet('err',e&&e.code==='permission-denied'?'This account is not allowed to use the shared setup.':'Could not save to the cloud. Your changes are safe on this device and will sync when you are online.');}
 }
@@ -1228,7 +1267,7 @@ ST.batchList=(Array.isArray(ST.batchList)&&ST.batchList.length)?ST.batchList:Obj
 Object.keys(ST.batches||{}).sort().forEach(L=>{if(ST.batchList.indexOf(L)<0&&ST.docs&&ST.docs[L])ST.batchList.push(L);});
 LETTERS=ST.batchList;LETTERS.forEach(L=>{if(!ST.docs[L])ST.docs[L]=[];if(!ST.batches[L])ST.batches[L]={duties:8,rule:'both',min:'',cap:'',slot:'3-4',gap:'d2'};});ST.schemaV=3;persist();initControls();toast('good','Setup loaded.');}catch(e){toast('warn','Could not read that file.');}};fr.readAsText(file);}
 window.addEventListener('DOMContentLoaded',()=>{
-  initControls();wireTabs();syncInit();getHighs().catch(()=>{});
+  initControls();restoreRoster();wireTabs();syncInit();$('#saveStage').onclick=saveStage;$('#saveRoster').onclick=saveRoster;getHighs().catch(()=>{});
   $('#genBtn').onclick=()=>generate();$('#regenBtn').onclick=()=>generate();
   const _recalcS=()=>{const a=[];document.querySelectorAll('.genS').forEach(c=>{if(c.checked)a.push(+c.value);});ST.genSlotsSel=a;persist();advBadge();};document.querySelectorAll('.genS').forEach(c=>{c.checked=((ST.genSlotsSel||[]).indexOf(+c.value)>=0);c.onchange=_recalcS;});const _gw=$('#genWk');if(_gw){_gw.checked=!!ST.genWeekendOnly;_gw.onchange=()=>{ST.genWeekendOnly=_gw.checked;persist();advBadge();};}advBadge();
   const _gd=$('#genDap');if(_gd){_gd.checked=ST.genDap!==false;_gd.onchange=()=>{ST.genDap=_gd.checked;persist();};}
